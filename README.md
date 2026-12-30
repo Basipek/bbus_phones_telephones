@@ -30,9 +30,9 @@ Also sorry for using AI for code .(
 - **Cellular Infrastructure**: Cellphones, Modems and Payphones register to a **Cell Centre** to acquire a number and/or internet access. **Cell Towers** must connect devices to the centre. A centre can have its network ID changed to isolate systems.
 - **Simple Private Branch Exchange**: Simple PBX desk phones with **Transfer**, **Register**, **Direct IP Calling** and **DID**. The desk phones connect to modems, routers or directly to PBX servers in order to register to an extension. PBX Servers can connect to **5G Modem**s to receive a DID number for Cell devices to reach, for now it just rings PBX extension 's'.
 - **Tiered Items**: Phones and Jammers are written in tiers with increasing quality. While Jammers get increased max-range, phones get encryption, longer SMS and better UI.
-
+--
 - **Electronic Warfare**: Each domain has its own **Listener** and **Jammer**, allowing you to triangulate, tap or jam communications. As well as wiretap and tap listener objects that allow close-range espionage on specific network objects or phones directly.
-
+--
 - **Zeus Modules**: Many helpful Zeus modules to curate the mission and control telecommunication devices.
 - **Eden Attributes**: Most if not all configurations - such as **On/Off**, **Network ID**, **Cell Range**, **PBX ID** - can be set in the Eden editor using object attributes to allow mission-makers a lot more freedom.
 - **ACE Actions**: Apart from a few exceptions, all objects and items use the ACE Interaction system to configure, use and hack systems.
