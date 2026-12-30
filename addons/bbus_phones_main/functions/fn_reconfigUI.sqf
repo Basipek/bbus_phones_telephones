@@ -284,11 +284,12 @@ if (_cmd == "APPLY") exitWith {
 
                 // Disconnect all SIP phones (NOT analogue!) registered to the old PBX ID with an audible beep
                 if (_oldId != "" && {_oldId != _arg}) then {
+                    private _disconnectedAny = false;
                     {
                         if (!(_x isKindOf "bbus_phones_phone_analogue") && {(_x getVariable ["BBUS_PHONES_pbxId", ""]) == _oldId}) then {
                             _x setVariable ["BBUS_PHONES_sipStatus", "NONE", true];
                             _x setVariable ["BBUS_PHONES_pbxId", "", true];
-                            ["ComputerCriticalBeep"] remoteExecCall ["playSound", 0];
+                            _disconnectedAny = true;
                             private _mKey = format ["pbxobj_%1", netId _x];
                             if (!isNil "BBUS_PHONES_activeCalls") then {
                                 private _ext = _x getVariable ["BBUS_PHONES_pbxExt", ""];
@@ -298,6 +299,7 @@ if (_cmd == "APPLY") exitWith {
                             };
                         };
                     } forEach ((allMissionObjects "bbus_phones_phone_sip_t2") + (allMissionObjects "bbus_phones_phone_sip_t3") + (allMissionObjects "bbus_phones_phone_sip_t4"));
+                    if (_disconnectedAny) then { playSound "ComputerCriticalBeep"; };
                 };
             };
             default {

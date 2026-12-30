@@ -11,28 +11,25 @@ private _ensureMeta = {
     _m
 };
 
-private _isMagIdInScene = {
-    params ["_checkId"];
-    private _idNum = parseNumber _checkId;
-    if (_idNum <= 0) exitWith { false };
-    private _found = false;
+private _collectUsedMagIds = {
+    private _used = createHashMap;
     {
         if (alive _x) then {
             {
-                if ((_x # 1) == _idNum && {(_x # 0) find "bbus_phones_" == 0}) exitWith { _found = true; };
+                if ((_x # 1) > 0 && {(_x # 1) < 999} && {(_x # 0) find "bbus_phones_" == 0}) then {
+                    _used set [str (_x # 1), true];
+                };
             } forEach (magazinesAmmoFull _x);
         };
-        if (_found) exitWith {};
     } forEach allUnits;
-    if (!_found) then {
+    {
         {
-            {
-                if ((_x # 1) == _idNum && {(_x # 0) find "bbus_phones_" == 0}) exitWith { _found = true; };
-            } forEach (magazinesAmmoCargo _x);
-            if (_found) exitWith {};
-        } forEach (allMissionObjects "WeaponHolder" + allMissionObjects "WeaponHolderSimulated" + vehicles);
-    };
-    _found
+            if ((_x # 1) > 0 && {(_x # 1) < 999} && {(_x # 0) find "bbus_phones_" == 0}) then {
+                _used set [str (_x # 1), true];
+            };
+        } forEach (magazinesAmmoCargo _x);
+    } forEach (allMissionObjects "WeaponHolder" + allMissionObjects "WeaponHolderSimulated" + vehicles);
+    _used
 };
 
 switch (_op) do {
@@ -47,11 +44,12 @@ switch (_op) do {
         private _oldId = _a3;
         if (isNull _obj || {_cls == ""}) exitWith { "" };
         if (isNil "BBUS_PHONES_nextItemId") then { BBUS_PHONES_nextItemId = 1; };
+        private _usedIds = call _collectUsedMagIds;
         private _newId = 0;
         for "_tries" from 1 to 998 do {
             private _cand = BBUS_PHONES_nextItemId;
             BBUS_PHONES_nextItemId = if (BBUS_PHONES_nextItemId >= 998) then { 1 } else { BBUS_PHONES_nextItemId + 1 };
-            if !([str _cand] call _isMagIdInScene) exitWith { _newId = _cand; };
+            if !((str _cand) in _usedIds) exitWith { _newId = _cand; };
         };
         if (_newId <= 0) then { _newId = 1; };
         private _newIdStr = str _newId;

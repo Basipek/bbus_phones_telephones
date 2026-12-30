@@ -165,11 +165,16 @@ class CfgRemoteExec {
     class Functions {
         mode = 2;
         jip = 1;
-        class BBUS_PHONES_fnc_callRouter  { allowedTargets = 2; };
-        class BBUS_PHONES_fnc_dbPhones    { allowedTargets = 2; };
-        class BBUS_PHONES_fnc_clientAudio { allowedTargets = 1; };
-        class BBUS_PHONES_fnc_reconfigUI  { allowedTargets = 1; };
-        class BBUS_PHONES_fnc_ewSystem    { allowedTargets = 0; };
+        class BBUS_PHONES_fnc_callRouter           { allowedTargets = 2; };
+        class BBUS_PHONES_fnc_dbPhones             { allowedTargets = 2; };
+        class BBUS_PHONES_fnc_initPhoneItem        { allowedTargets = 2; };
+        class BBUS_PHONES_fnc_zeusModules          { allowedTargets = 2; };
+        class BBUS_PHONES_fnc_clientAudio          { allowedTargets = 0; };
+        class BBUS_PHONES_fnc_reconfigUI           { allowedTargets = 1; };
+        class BBUS_PHONES_fnc_showHint             { allowedTargets = 1; };
+        class BBUS_PHONES_fnc_ewSystem             { allowedTargets = 0; };
+        class BBUS_PHONES_fnc_worldSpeaker         { allowedTargets = 0; };
+        class BBUS_PHONES_fnc_addCustomPhoneAction { allowedTargets = 0; };
     };
 };
 

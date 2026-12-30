@@ -13,8 +13,6 @@ BBUS_PHONES_phoneMeta       = createHashMap;
 BBUS_PHONES_ringtoneMap     = createHashMap; // magId -> [netId, lastNumber, dnd, vibrate, contactsHM, messagesArr, satId]
 BBUS_PHONES_activeCalls     = createHashMap; // callId -> [fromKey, toKey, freq, quality, state, cat, netId, route, createdAt]
 publicVariable "BBUS_PHONES_activeCalls";
-BBUS_PHONES_recentSmsLog = [];
-publicVariable "BBUS_PHONES_recentSmsLog";
 BBUS_PHONES_usedFreqs       = createHashMap; // freqStr -> callId
 BBUS_PHONES_cdrLog          = [];
 BBUS_PHONES_nextItemId      = 1;
