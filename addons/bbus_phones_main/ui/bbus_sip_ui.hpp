@@ -98,19 +98,26 @@ class BBUS_PHONES_SipPhone_Dialog {
             x = 0.258; y = 0.298; w = 0.484; h = 0.43;
         };
         class NetConfirmBtn : BBUS_PHONES_ButtonLight {
-            idc = 9613; text = "CONFIRM / CONNECT";
-            x = 0.258; y = 0.742; w = 0.214; h = 0.048;
+            idc = 9613; text = "CONNECT";
+            x = 0.258; y = 0.742; w = 0.120; h = 0.048;
             action = "['CONNECT_MODEM', lbCurSel 9612] call BBUS_PHONES_fnc_sipUI;";
+        };
+        class NetDisconnectBtn : RscButton {
+            idc = 9675; text = "DISCONNECT";
+            tooltip = "Disconnect from current modem, router, or PBX";
+            x = 0.386; y = 0.742; w = 0.130; h = 0.048;
+            colorBackground[] = {0.48, 0.14, 0.14, 0.98};
+            action = "['DISCONNECT_MODEM'] call BBUS_PHONES_fnc_sipUI;";
         };
         class NetRefreshBtn : BBUS_PHONES_ButtonLight {
             idc = 9614; text = "REFRESH";
-            x = 0.480; y = 0.742; w = 0.126; h = 0.048;
+            x = 0.524; y = 0.742; w = 0.105; h = 0.048;
             action = "['REFRESH_MODEMS'] call BBUS_PHONES_fnc_sipUI;";
         };
         class NetRebootBtn : RscButton {
             idc = 9674; text = "REBOOT";
             tooltip = "Restart phone, clear stuck calls/audio & re-register";
-            x = 0.614; y = 0.742; w = 0.128; h = 0.048;
+            x = 0.637; y = 0.742; w = 0.105; h = 0.048;
             colorBackground[] = {0.55, 0.24, 0.08, 0.98};
             action = "['REBOOT'] call BBUS_PHONES_fnc_sipUI;";
         };

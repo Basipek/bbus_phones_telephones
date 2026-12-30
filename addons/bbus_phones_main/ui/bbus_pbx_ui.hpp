@@ -67,12 +67,19 @@ class BBUS_PHONES_PbxConfig_Dialog {
         };
         class NetConnectBtn : BBUS_PHONES_ButtonLight {
             idc = 9956; text = "CONNECT MODEM";
-            x = 0.255; y = 0.675; w = 0.29; h = 0.045;
+            x = 0.255; y = 0.675; w = 0.200; h = 0.045;
             action = "['CONNECT_MODEM', lbCurSel 9953] call BBUS_PHONES_fnc_pbxUI;";
+        };
+        class NetDisconnectBtn : RscButton {
+            idc = 9958; text = "DISCONNECT";
+            tooltip = "Disconnect PBX from current modem";
+            x = 0.465; y = 0.675; w = 0.145; h = 0.045;
+            colorBackground[] = {0.48, 0.14, 0.14, 0.98};
+            action = "['DISCONNECT_MODEM'] call BBUS_PHONES_fnc_pbxUI;";
         };
         class NetRefreshBtn : BBUS_PHONES_ButtonLight {
             idc = 9957; text = "REFRESH";
-            x = 0.555; y = 0.675; w = 0.19; h = 0.045;
+            x = 0.620; y = 0.675; w = 0.125; h = 0.045;
             action = "['REFRESH_NET'] call BBUS_PHONES_fnc_pbxUI;";
         };
 

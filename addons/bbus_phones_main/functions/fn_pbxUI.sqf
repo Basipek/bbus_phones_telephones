@@ -18,7 +18,7 @@ private _showTab = {
     private _isNet   = (_tab == "NETWORK");
     private _isPbx   = (_tab == "PBX");
     private _isCalls = (_tab == "CALLS");
-    { ctrlShow [_x, _isNet]; }   forEach [9950, 9951, 9952, 9953, 9954, 9955, 9956, 9957];
+    { ctrlShow [_x, _isNet]; }   forEach [9950, 9951, 9952, 9953, 9954, 9955, 9956, 9957, 9958];
     { ctrlShow [_x, _isPbx]; }   forEach [9960, 9961, 9962, 9963, 9964, 9965];
     { ctrlShow [_x, _isCalls]; } forEach [9970, 9971, 9972, 9973, 9974, 9975, 9976];
     [false] call _showModal;
@@ -140,6 +140,18 @@ switch (_cmd) do {
     };
     case "REFRESH_NET": {
         playSound "ClickSoft";
+        call _refreshNet;
+    };
+    case "DISCONNECT_MODEM": {
+        private _conn = _obj getVariable ["BBUS_PHONES_connectedModem", objNull];
+        if (!isNull _conn && {_conn isKindOf "bbus_phones_modem_5g"}) then {
+            ["SET_PBX_CELL_MODEM", _obj, _conn, false] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+        };
+        _obj setVariable ["BBUS_PHONES_connectedModem", objNull, true];
+        _obj setVariable ["BBUS_PHONES_connType", "", true];
+        _obj setVariable ["BBUS_PHONES_allowCellCalls", false, true];
+        _obj setVariable ["BBUS_PHONES_pbxCellNum", "NONE", true];
+        playSound "kestrel4500_exit_button_click";
         call _refreshNet;
     };
     case "CONNECT_MODEM": {

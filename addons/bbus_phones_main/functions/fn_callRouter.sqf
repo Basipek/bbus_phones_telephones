@@ -104,11 +104,13 @@ switch (_action) do {
             };
         };
         // SIP / PBX Internet UID lookup across T2+ SIP desk phones (registered OR unregistered IP direct)
+        private _isMacCall = false;
         if ((_cat == "pbx" || {_cat == "ip"}) && {_to isEqualTo []}) then {
             private _uidHits = ((allMissionObjects "bbus_phones_phone_sip_t2") + (allMissionObjects "bbus_phones_phone_sip_t3") + (allMissionObjects "bbus_phones_phone_sip_t4")) select {
                 alive _x && {(_x getVariable ["BBUS_PHONES_uid", ""]) == _toId}
             };
             if (count _uidHits > 0) then {
+                _isMacCall = true;
                 private _uPhone = _uidHits # 0;
                 private _uPid = _uPhone getVariable ["BBUS_PHONES_pbxId", ""];
                 private _uExt = _uPhone getVariable ["BBUS_PHONES_pbxExt", ""];
@@ -139,6 +141,7 @@ switch (_action) do {
                 alive _x && {(_x getVariable ["BBUS_PHONES_uid", ""]) == _toId}
             };
             if (count _pbxMacHits > 0) then {
+                _isMacCall = true;
                 private _mPid = (_pbxMacHits # 0) getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"];
                 private _mDb = BBUS_PHONES_pbxDatabases getOrDefault [_mPid, createHashMap];
                 private _sEnt = _mDb getOrDefault ["s", []];
@@ -151,9 +154,24 @@ switch (_action) do {
 
         private _route = [];
         private _loss = 0;
+        private _phoneHasInternet = {
+            params ["_ph"];
+            if (isNull _ph || {!alive _ph}) exitWith { false };
+            private _gw = ["GET_GATEWAY_MODEM", _ph] call BBUS_PHONES_fnc_routerNet;
+            if (isNull _gw || {!alive _gw} || {!(_gw getVariable ["BBUS_PHONES_powerOn", true])}) exitWith { false };
+            if (_gw isKindOf "bbus_phones_modem_vdsl") exitWith {
+                private _vp = _gw getVariable ["BBUS_PHONES_vdslProvider", objNull];
+                (!isNull _vp && {alive _vp} && {_vp getVariable ["BBUS_PHONES_powerOn", true]})
+            };
+            if (_gw isKindOf "bbus_phones_modem_5g") exitWith {
+                private _mNet = _gw getVariable ["BBUS_PHONES_netId", "5G-Netpek"];
+                ((["cell", _gw, objNull, _mNet] call BBUS_PHONES_fnc_pathfind) # 0)
+            };
+            true
+        };
         if (_cat == "ip") then {
             private _toPhone = if (count _to > 8) then { _to # 8 } else { objNull };
-            private _ipBad = false;
+            private _ipBad = isNull _fPhoneObj || {!([_fPhoneObj] call _phoneHasInternet)};
             {
                 private _ph = _x;
                 if (!isNull _ph) then {
@@ -226,6 +244,14 @@ switch (_action) do {
                 ["NO_SIGNAL", _fObj, _toId, format ["%1|FAILED", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
             };
             private _toPhone = if (count _to > 8) then { _to # 8 } else { objNull };
+            // Block any MAC/UID call if caller or callee lacks live gateway Internet (even on a direct PBX link)
+            if (_isMacCall) then {
+                private _callerNet = (!isNull _fPhoneObj && {[_fPhoneObj] call _phoneHasInternet});
+                private _calleeNet = (!isNull _toPhone && {[_toPhone] call _phoneHasInternet});
+                if (!_callerNet || {!_calleeNet}) exitWith {
+                    ["NO_SIGNAL", _fObj, _toId, format ["%1|NO INTERNET", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
+                };
+            };
             // Challenge live registration & modem state on both endpoints (never blindly trust cached status)
             private _modemBad = false;
             {

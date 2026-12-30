@@ -1,4 +1,4 @@
-// Active-call poller: coverage drops + 15-second timeout for DIALING / RINGING (cross-DB & SAT safe)
+// Active-call poller: coverage drops + 29-second timeout for DIALING / RINGING (cross-DB & SAT safe)
 private _modemHasInternet = {
     params ["_m"];
     if (isNull _m || {!alive _m} || {!(_m getVariable ["BBUS_PHONES_powerOn", true])}) exitWith { false };
@@ -19,7 +19,7 @@ private _toDrop = [];
     private _callId = _x;
     _y params ["_fromId", "_toId", "_freq", "_quality", "_state", "_cat", "_netId", "_route", ["_createdAt", diag_tickTime], ["_toCat", _cat], ["_toNetId", _netId]];
 
-    if (_state in ["DIALING", "RINGING"] && {(diag_tickTime - _createdAt) > 15}) then {
+    if (_state in ["DIALING", "RINGING"] && {(diag_tickTime - _createdAt) > 29}) then {
         _toDrop pushBack [_callId, _cat, _fromId, _netId, "TIMEOUT"];
     } else {
         if (_state in ["DIALING", "RINGING", "CONNECTED"]) then {

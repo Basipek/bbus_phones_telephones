@@ -29,7 +29,7 @@ private _showTab = {
     private _isNet  = (_tab == "NETWORK");
     private _isSip  = (_tab == "SIP" && {!_isAnalogue});
     private _isDial = (_tab == "DIAL");
-    { ctrlShow [_x, _isNet]; }  forEach [9610, 9611, 9612, 9613, 9614, 9615, 9674];
+    { ctrlShow [_x, _isNet]; }  forEach [9610, 9611, 9612, 9613, 9614, 9615, 9674, 9675];
     { ctrlShow [_x, _isSip]; }  forEach [9620, 9621, 9622, 9623, 9624, 9625, 9626];
     { ctrlShow [_x, _isDial]; } forEach [
         9670, 9671,
@@ -410,6 +410,19 @@ switch (_cmd) do {
     case "REFRESH_MODEMS": {
         playSound "ClickSoft";
         call _refreshModems;
+    };
+    case "DISCONNECT_MODEM": {
+        playSound "kestrel4500_exit_button_click";
+        if (_pbxId != "" && {_ext != ""}) then {
+            ["UNREGISTER_PBX", _pbxId, _ext, _obj] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+        };
+        _obj setVariable ["BBUS_PHONES_connectedModem", objNull, true];
+        _obj setVariable ["BBUS_PHONES_connType", "", true];
+        _obj setVariable ["BBUS_PHONES_sipStatus", "NONE", true];
+        ctrlSetText [9620, "STATUS: NONE"];
+        [_obj] call BBUS_PHONES_fnc_setDeviceScreen;
+        call _refreshModems;
+        call _syncUi;
     };
     case "REBOOT": {
         playSound "ComputerInit1";

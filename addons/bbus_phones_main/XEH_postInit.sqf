@@ -48,6 +48,7 @@ if (hasInterface) then {
     };
     if (isNil "BBUS_PHONES_packedSatMeta")      then { BBUS_PHONES_packedSatMeta = createHashMap; };
     if (isNil "BBUS_PHONES_ringLoopHandle")     then { BBUS_PHONES_ringLoopHandle = -1; };
+    if (isNil "BBUS_PHONES_dialToneHandle")     then { BBUS_PHONES_dialToneHandle = -1; };
     if (isNil "BBUS_PHONES_phoneObjects")       then { BBUS_PHONES_phoneObjects = createHashMap; };
 
     // Dropping an item phone during an active call does NOT end the call:

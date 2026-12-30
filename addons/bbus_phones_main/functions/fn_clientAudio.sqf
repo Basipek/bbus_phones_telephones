@@ -38,6 +38,10 @@ private _stopRing = {
         [BBUS_PHONES_ringLoopHandle] call CBA_fnc_removePerFrameHandler;
         BBUS_PHONES_ringLoopHandle = -1;
     };
+    if (BBUS_PHONES_dialToneHandle != -1) then {
+        [BBUS_PHONES_dialToneHandle] call CBA_fnc_removePerFrameHandler;
+        BBUS_PHONES_dialToneHandle = -1;
+    };
     private _em = player getVariable ["BBUS_PHONES_ringEmitter", objNull];
     if (!isNull _em) then { deleteVehicle _em; };
     player setVariable ["BBUS_PHONES_ringEmitter", objNull];
@@ -182,6 +186,22 @@ switch (_event) do {
             _po setVariable ["BBUS_PHONES_displayPeer", _peerId, true];
             [_po] call BBUS_PHONES_fnc_setDeviceScreen;
         };
+        // International standard ringback cadence (ITU-T): 1s tone / 4s silence (5s cycle), lowered-pitch beep
+        if (BBUS_PHONES_dialToneHandle != -1) then {
+            [BBUS_PHONES_dialToneHandle] call CBA_fnc_removePerFrameHandler;
+            BBUS_PHONES_dialToneHandle = -1;
+        };
+        playSoundUI ["Beep_Target", 0.35, 0.55];
+        BBUS_PHONES_dialToneHandle = [{
+            params ["_args", "_handle"];
+            _args params ["_mId"];
+            private _st = BBUS_PHONES_statusCache getOrDefault [_mId, ""];
+            if (_st find "DIALING" != 0) exitWith {
+                [_handle] call CBA_fnc_removePerFrameHandler;
+                BBUS_PHONES_dialToneHandle = -1;
+            };
+            playSoundUI ["Beep_Target", 0.35, 0.55];
+        }, 5, [_magId]] call CBA_fnc_addPerFrameHandler;
     };
     case "NOTICE": {
         playSound "ComputerCriticalBeep";

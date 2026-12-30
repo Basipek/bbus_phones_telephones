@@ -732,6 +732,61 @@ private _modemStatus = [
 ["bbus_phones_modem_5g", 0, ["ACE_MainActions"], _modemStatus] call ace_interact_menu_fnc_addActionToClass;
 ["bbus_phones_modem_vdsl", 0, ["ACE_MainActions"], _modemStatus] call ace_interact_menu_fnc_addActionToClass;
 
+// Disconnect All Devices from 5G or VDSL Modem
+private _modemDisconnectAll = [
+    "BBUS_PHONES_ModemDisconnectAll", "Disconnect All Devices", "",
+    {
+        private _m = _target;
+        private _mVar = vehicleVarName _m;
+        private _count = 0;
+        {
+            private _cm = _x getVariable ["BBUS_PHONES_connectedModem", objNull];
+            private _cmVar = _x getVariable ["BBUS_PHONES_connectedModemVar", ""];
+            if ((_cm isEqualTo _m) || {_mVar != "" && {_cmVar == _mVar}}) then {
+                private _pid = _x getVariable ["BBUS_PHONES_pbxId", ""];
+                private _ext = _x getVariable ["BBUS_PHONES_pbxExt", ""];
+                if (_pid != "" && {_ext != ""}) then {
+                    ["UNREGISTER_PBX", _pid, _ext, _x] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+                };
+                _x setVariable ["BBUS_PHONES_connectedModem", objNull, true];
+                _x setVariable ["BBUS_PHONES_connType", "", true];
+                _x setVariable ["BBUS_PHONES_sipStatus", "NONE", true];
+                [_x] call BBUS_PHONES_fnc_setDeviceScreen;
+                _count = _count + 1;
+            };
+        } forEach ((allMissionObjects "bbus_phones_phone_analogue") + (allMissionObjects "bbus_phones_phone_sip_t2") + (allMissionObjects "bbus_phones_phone_sip_t3") + (allMissionObjects "bbus_phones_phone_sip_t4"));
+        {
+            private _cm = _x getVariable ["BBUS_PHONES_connectedModem", objNull];
+            private _cmVar = _x getVariable ["BBUS_PHONES_connectedModemVar", ""];
+            if ((_cm isEqualTo _m) || {_mVar != "" && {_cmVar == _mVar}}) then {
+                if (_m isKindOf "bbus_phones_modem_5g") then {
+                    ["SET_PBX_CELL_MODEM", _x, _m, false] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+                };
+                _x setVariable ["BBUS_PHONES_connectedModem", objNull, true];
+                _x setVariable ["BBUS_PHONES_connType", "", true];
+                _x setVariable ["BBUS_PHONES_allowCellCalls", false, true];
+                _x setVariable ["BBUS_PHONES_pbxCellNum", "NONE", true];
+                _count = _count + 1;
+            };
+        } forEach (allMissionObjects "bbus_phones_pbx_unit");
+        {
+            private _rt = _x getVariable ["BBUS_PHONES_routerTarget", objNull];
+            private _rtVar = _x getVariable ["BBUS_PHONES_routerTargetVar", ""];
+            if ((_rt isEqualTo _m) || {_mVar != "" && {_rtVar == _mVar}}) then {
+                _x setVariable ["BBUS_PHONES_routerTarget", objNull, true];
+                _x setVariable ["BBUS_PHONES_routerTargetVar", "", true];
+                _count = _count + 1;
+            };
+        } forEach (allMissionObjects "bbus_phones_router");
+        playSound "kestrel4500_exit_button_click";
+        [format ["Disconnected %1 device(s) from modem.", _count], 5] call BBUS_PHONES_fnc_showHint;
+    },
+    { alive _target },
+    {}, [], _groundPos, 4
+] call ace_interact_menu_fnc_createAction;
+["bbus_phones_modem_5g", 0, ["ACE_MainActions"], _modemDisconnectAll] call ace_interact_menu_fnc_addActionToClass;
+["bbus_phones_modem_vdsl", 0, ["ACE_MainActions"], _modemDisconnectAll] call ace_interact_menu_fnc_addActionToClass;
+
 // VDSL Modem Power ON/OFF via ACE Interaction
 private _vdslOff = [
     "BBUS_PHONES_VdslModemOff", "Power OFF", "",
