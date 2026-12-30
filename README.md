@@ -31,8 +31,10 @@ Also sorry for using AI for code .(
 - **Simple Private Branch Exchange**: Simple PBX desk phones with **Transfer**, **Register**, **Direct IP Calling** and **DID**. The desk phones connect to modems, routers or directly to PBX servers in order to register to an extension. PBX Servers can connect to **5G Modem**s to receive a DID number for Cell devices to reach, for now it just rings PBX extension 's'.
 - **Tiered Items**: Phones and Jammers are written in tiers with increasing quality. While Jammers get increased max-range, phones get encryption, longer SMS and better UI.
 
+--
 - **Electronic Warfare**: Each domain has its own **Listener** and **Jammer**, allowing you to triangulate, tap or jam communications. As well as wiretap and tap listener objects that allow close-range espionage on specific network objects or phones directly.
 
+--
 - **Zeus Modules**: Many helpful Zeus modules to curate the mission and control telecommunication devices.
 - **Eden Attributes**: Most if not all configurations - such as **On/Off**, **Network ID**, **Cell Range**, **PBX ID** - can be set in the Eden editor using object attributes to allow mission-makers a lot more freedom.
 - **ACE Actions**: Apart from a few exceptions, all objects and items use the ACE Interaction system to configure, use and hack systems.
@@ -78,6 +80,7 @@ The problem with this one is that there are a lot of alternative solutions!
 1. Put down a **PBX Server** and set its PBX ID. (This is what phones use to find the server within the network)
 2. Put down a **PBX Phone** and set its Network Target to be the server you just placed. Now there is a Local Area Network (LAN) without internet.
 3. Set the phone's PBX ID to REGISTER to the server, and choose a custom ID for each phone.
+
 Now you can place calls and send messages between desks!
 
 **Master/Slave Router**: These routers act as Network extenders for Modems or PBXs. They work one-way only. If the mastermost (head) router has no target, it acts as the LAN root/propagator for everything chained under it.
@@ -102,6 +105,7 @@ Now any PBX Phone also connected to the internet can REGISTER to this **PBX Serv
 4. Put down a **PBX Phone** far away.
 5. Put down a **Modem of any kind**.
 6. Connect the modem to the internet and set the **PBX Phone's** Network Target to be the modem.
+
 Now this phone can REGISTER to any **PBX Server** connected to the internet, using their **PBX ID**.
 
 **MAC to MAC Calling**: In LAN or via Internet, allows calling specific PBX devices without having to register anywhere. **Cellphones** can also call **MAC** addresses as long as the target is connected to the internet.
