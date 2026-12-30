@@ -1,6 +1,6 @@
 # BBUS Phones and Telephones
 
-An Arma 3 telecommunications & electronic warfare mod built on **CBA_A3**, **ACE 3**, and **TFAR** (TeamSpeak 3). Features tiered cell phones, satellite phones, PBX desk phones (analogue & SIP); payphones, one-way routers, simplified Internet and Cellular infrastructure, Intercell calls, FM/AM radio transmitter and receiver, jammers and listeners for each domain, and wiretaps.
+An Arma 3 telecommunications & electronic warfare mod built on **CBA_A3**, **ACE 3**, and **TFAR** (TeamSpeak 3). Features tiered cell phones, satellite phones, PBX desk phones (analogue & SIP); payphones, one-way routers, simplified Internet and Cellular infrastructure, Intercell calls, jammers and listeners for each domain, and wiretaps.
 
 ---
 
