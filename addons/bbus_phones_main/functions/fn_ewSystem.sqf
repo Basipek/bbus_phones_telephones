@@ -8,6 +8,29 @@
  */
 params ["_mode", "_obj", ["_arg", objNull]];
 
+if (isNil "BBUS_PHONES_fnc_updateListenerBattery") then {
+    BBUS_PHONES_fnc_updateListenerBattery = {
+        params ["_lis"];
+        if (isNull _lis) exitWith { 0 };
+        private _maxBat = 600;
+        private _bat = _lis getVariable ["BBUS_PHONES_battery", _maxBat];
+        private _lastTs = _lis getVariable ["BBUS_PHONES_batteryTs", time];
+        private _isOn = _lis getVariable ["BBUS_PHONES_powerOn", false];
+        private _dt = (time - _lastTs) max 0;
+        if (_isOn) then {
+            _bat = (_bat - _dt) max 0;
+            if (_bat <= 0) then {
+                _lis setVariable ["BBUS_PHONES_powerOn", false, true];
+            };
+        } else {
+            _bat = (_bat + (_dt * 1.1)) min _maxBat;
+        };
+        _lis setVariable ["BBUS_PHONES_battery", _bat, true];
+        _lis setVariable ["BBUS_PHONES_batteryTs", time, true];
+        _bat
+    };
+};
+
 switch (_mode) do {
     case "IS_JAMMED": {
         private _band = _obj; // "cell" | "sat" | "wifi"
@@ -84,7 +107,7 @@ switch (_mode) do {
                         private _nid = _x getVariable ["BBUS_PHONES_netId", "5G-Netpek"];
                         _inRangeNets pushBackUnique _nid;
                         private _brg = round (_listener getDir _x);
-                        _findings pushBack format ["Tower %1 | BRG %2 deg | %3m", _nid, _brg, round (_listener distance _x)];
+                        _findings pushBack format ["Tower %1 | BRG %2 deg", _nid, _brg];
                     };
                 } forEach (allMissionObjects "bbus_phones_cell_tower");
 
@@ -173,7 +196,7 @@ switch (_mode) do {
                         private _jDist = round (_listener distance _x);
                         private _cfgR = getNumber (configFile >> "CfgVehicles" >> typeOf _x >> "bbus_phones_jamRadius");
                         private _effR = round ((_x getVariable ["BBUS_PHONES_jamRadius", _cfgR]) * ((1 - ((damage _x) min 1 max 0)) ^ 3));
-                        _findings pushBack format ["JAMMER [%1] | BRG %2 deg | %3m (R:%4m)", _jType, _jBrg, _jDist, _effR];
+                        _findings pushBack format ["JAMMER [%1] | BRG %2 deg", _jType, _jBrg];
                     };
                 } forEach (allMissionObjects _x);
             } forEach _jamClasses;
@@ -189,7 +212,6 @@ switch (_mode) do {
     };
 
     case "VIEW_LOGS": {
-        private _res = _obj getVariable ["BBUS_PHONES_scanResults", ["No scan data yet."]];
-        [_res joinString "\n", 10] call BBUS_PHONES_fnc_showHint;
+        ["OPEN_LOGS", _obj] call BBUS_PHONES_fnc_listenerUI;
     };
 };

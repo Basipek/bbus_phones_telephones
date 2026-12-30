@@ -148,6 +148,10 @@ switch (_action) do {
                 if (!(_sEnt isEqualTo [])) then { _to = _sEnt; _toCat = "pbx"; _toNetId = _mPid; _toKey = "s"; };
             };
         };
+        private _toPhoneChk = if (count _to > 8) then { _to # 8 } else { objNull };
+        if ((!isNull _fPhoneObj && {(!alive _fPhoneObj) || {_fPhoneObj getVariable ["BBUS_PHONES_damaged", false]}}) || {!isNull _toPhoneChk && {(!alive _toPhoneChk) || {_toPhoneChk getVariable ["BBUS_PHONES_damaged", false]}}}) exitWith {
+            ["NO_SIGNAL", _fObj, _toId, format ["%1|DAMAGED", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
+        };
         if (_to isEqualTo [] || {isNull (_to # 1)} || {(_to # 3) != "IDLE"} || {(_to # 6)}) exitWith {
             ["BUSY", _fObj, _toId, format ["%1|UNAVAILABLE/DND", _fMag], 0, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
         };
@@ -275,7 +279,8 @@ switch (_action) do {
                 if (count _centres > 0) then { _route = [_centres # 0]; };
                 _loss = 0;
             } else {
-                ([_cat, _fObj, _to # 1, _netId] call BBUS_PHONES_fnc_pathfind) params ["_ok", "_str", "_l", "_r", "_reason"];
+                private _pfFrom = if (_cat == "sat" && {!isNull _fPhoneObj} && {isNull (_fObj getVariable ["BBUS_PHONES_selectedRelay", objNull])}) then { _fPhoneObj } else { _fObj };
+                ([_cat, _pfFrom, _to # 1, _netId] call BBUS_PHONES_fnc_pathfind) params ["_ok", "_str", "_l", "_r", "_reason"];
                 if (!_ok) exitWith {
                     ["NO_SIGNAL", _fObj, _toId, format ["%1|%2", _fMag, _reason], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
                 };
@@ -352,6 +357,16 @@ switch (_action) do {
         } else {
             if (!isNull _toPhoneObj && {isNull _ringObj || {_ringObj isEqualTo _toPhoneObj}}) then {
                 ["RINGING", _toPhoneObj, _callerDisplay, format ["%1|%2|%3|%4", _to # 0, _to # 7, netId _toPhoneObj, _chosenRing], _loss, _q] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", 0];
+                if (_toCat == "pbx" && {_toPhoneObj getVariable ["BBUS_PHONES_autoAnswer", false]}) then {
+                    [{
+                        params ["_ph", "_cId", "_tCat", "_tId", "_tNid", "_cFreq"];
+                        if (isNull _ph || {!alive _ph} || {_ph getVariable ["BBUS_PHONES_damaged", false]} || {!(_ph getVariable ["BBUS_PHONES_autoAnswer", false])}) exitWith {};
+                        private _ac = BBUS_PHONES_activeCalls getOrDefault [_cId, []];
+                        if (_ac isEqualTo [] || {(_ac # 4) != "RINGING"}) exitWith {};
+                        ["START", _ph, _cFreq, 8, false] remoteExecCall ["BBUS_PHONES_fnc_worldSpeaker", 0];
+                        ["ANSWER", _tCat, _tId, _tNid, _ph] call BBUS_PHONES_fnc_callRouter;
+                    }, [_toPhoneObj, _callId, _toCat, _toKey, _toNetId, _freq], 3] call CBA_fnc_waitAndExecute;
+                };
             } else {
                 ["RINGING", _ringObj, _callerDisplay, format ["%1|%2|%3|%4", _to # 0, _to # 7, _safeRingNet, _chosenRing], _loss, _q] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _ringObj];
             };
@@ -383,6 +398,8 @@ switch (_action) do {
 
         _call set [4, "CONNECTED"];
         publicVariable "BBUS_PHONES_activeCalls";
+        if (isNil "BBUS_PHONES_callAnswerTs") then { BBUS_PHONES_callAnswerTs = createHashMap; };
+        BBUS_PHONES_callAnswerTs set [_fCallId, time];
         ["UPDATE_CDR", _fCallId, "ACCEPTED"] call BBUS_PHONES_fnc_dbPhones;
 
         private _fDb = switch (_fCat) do { case "cell": { BBUS_PHONES_cellDatabases getOrDefault [_fNid, createHashMap] }; case "sat": { BBUS_PHONES_satRegistry }; case "pbx": { BBUS_PHONES_pbxDatabases getOrDefault [_fNid, createHashMap] }; case "ip": { BBUS_PHONES_ipRegistry }; default { _db }; };
@@ -555,7 +572,36 @@ switch (_action) do {
             } else {
                 ["UPDATE_CDR", _cid, "UNANSWERED"] call BBUS_PHONES_fnc_dbPhones;
             };
+        } else {
+            if (_st == "CONNECTED") then {
+                ["UPDATE_CDR", _cid, "DURATION"] call BBUS_PHONES_fnc_dbPhones;
+            };
         };
+        private _ansTs = if (!isNil "BBUS_PHONES_callAnswerTs") then { BBUS_PHONES_callAnswerTs getOrDefault [_cid, 0] } else { 0 };
+        if (!isNil "BBUS_PHONES_callAnswerTs") then { BBUS_PHONES_callAnswerTs deleteAt _cid; };
+        private _callDur = if (_ansTs > 0) then { round ((time - _ansTs) max 0) } else { if (_t0 > 0) then { round ((diag_tickTime - _t0) max 0) } else { 0 } };
+        private _towerRngLog = missionNamespace getVariable ["BBUS_PHONES_cellTowerRange", 3500];
+        {
+            private _lis = _x;
+            if (alive _lis && {_lis getVariable ["BBUS_PHONES_powerOn", false]}) then {
+                private _lBat = [_lis] call BBUS_PHONES_fnc_updateListenerBattery;
+                if (_lBat > 0 && {_lis getVariable ["BBUS_PHONES_powerOn", false]}) then {
+                    private _lBand = getText (configFile >> "CfgVehicles" >> typeOf _lis >> "bbus_phones_listenBand");
+                    private _lRng = (getNumber (configFile >> "CfgVehicles" >> typeOf _lis >> "bbus_phones_listenRange")) max _towerRngLog;
+                    private _bandOk = (_lBand == "rf") || {_lBand == _fCat} || {_lBand == _tCat} || {(_lBand == "cell" && {_fCat == "pbx" && {count (_rt select { !isNull _x && {_x isKindOf "bbus_phones_modem_5g"} }) > 0}})};
+                    if (_bandOk) then {
+                        private _hit = _rt select { !isNull _x && {(_lis distance _x) <= _lRng} };
+                        if (count _hit > 0) then {
+                            private _brg = round (_lis getDir (_hit # 0));
+                            private _cLog = +(_lis getVariable ["BBUS_PHONES_callLog", []]);
+                            _cLog = [[time, _callerId, _calleeId, _fCat, _q, _brg, _callDur]] + _cLog;
+                            if (count _cLog > 30) then { _cLog deleteAt (count _cLog - 1); };
+                            _lis setVariable ["BBUS_PHONES_callLog", _cLog, true];
+                        };
+                    };
+                };
+            };
+        } forEach ((allMissionObjects "bbus_phones_listener_cell") + (allMissionObjects "bbus_phones_listener_sat") + (allMissionObjects "bbus_phones_listener_rf"));
         private _fDb = switch (_fCat) do { case "cell": { BBUS_PHONES_cellDatabases getOrDefault [_fNid, createHashMap] }; case "sat": { BBUS_PHONES_satRegistry }; case "pbx": { BBUS_PHONES_pbxDatabases getOrDefault [_fNid, createHashMap] }; case "ip": { BBUS_PHONES_ipRegistry }; default { _db }; };
         private _tDb = switch (_tCat) do { case "cell": { BBUS_PHONES_cellDatabases getOrDefault [_tNid, createHashMap] }; case "sat": { BBUS_PHONES_satRegistry }; case "pbx": { BBUS_PHONES_pbxDatabases getOrDefault [_tNid, createHashMap] }; case "ip": { BBUS_PHONES_ipRegistry }; default { _db }; };
 
@@ -981,9 +1027,24 @@ switch (_action) do {
                 ["MSG_RX", _to # 1, _callerDisplay, format ["%1|%2", _to # 0, _text], 0, _type] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _msgTgt];
             };
         };
-        if (isNil "BBUS_PHONES_recentSmsLog") then { BBUS_PHONES_recentSmsLog = []; };
-        BBUS_PHONES_recentSmsLog = [[_callerDisplay, _toId, _text, _type, if (_fTier >= 3) then {"HD"} else {"LQ"}, _cat, _fObj, diag_tickTime]] + BBUS_PHONES_recentSmsLog;
-        if (count BBUS_PHONES_recentSmsLog > 20) then { BBUS_PHONES_recentSmsLog deleteAt (count BBUS_PHONES_recentSmsLog - 1); };
-        publicVariable "BBUS_PHONES_recentSmsLog";
+        private _smsQ = if (_fTier >= 3) then { "HD" } else { "LQ" };
+        private _smsEntry = [_callerDisplay, _toId, _text, _type, _smsQ, _cat, _fObj, diag_tickTime];
+        private _towerRngSms = missionNamespace getVariable ["BBUS_PHONES_cellTowerRange", 3500];
+        {
+            private _lis = _x;
+            if (alive _lis && {_lis getVariable ["BBUS_PHONES_powerOn", false]}) then {
+                private _lBat = [_lis] call BBUS_PHONES_fnc_updateListenerBattery;
+                if (_lBat > 0 && {_lis getVariable ["BBUS_PHONES_powerOn", false]}) then {
+                    private _lBand = getText (configFile >> "CfgVehicles" >> typeOf _lis >> "bbus_phones_listenBand");
+                    private _lRng = (getNumber (configFile >> "CfgVehicles" >> typeOf _lis >> "bbus_phones_listenRange")) max _towerRngSms;
+                    if (_lBand == _cat && {!isNull _fObj} && {(_lis distance _fObj) <= _lRng}) then {
+                        private _sLog = +(_lis getVariable ["BBUS_PHONES_capturedSms", []]);
+                        _sLog = [_smsEntry] + _sLog;
+                        if (count _sLog > 20) then { _sLog deleteAt (count _sLog - 1); };
+                        _lis setVariable ["BBUS_PHONES_capturedSms", _sLog, true];
+                    };
+                };
+            };
+        } forEach ((allMissionObjects "bbus_phones_listener_cell") + (allMissionObjects "bbus_phones_listener_sat"));
     };
 };

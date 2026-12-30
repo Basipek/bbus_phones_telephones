@@ -19,27 +19,27 @@ class BBUS_PHONES_CellT1_Dialog {
         };
         class LcdTint : RscText {
             idc = -1;
-            x = 0.422; y = 0.415; w = 0.156; h = 0.16;
-            colorBackground[] = {0.04, 0.09, 0.05, 0.95};
+            x = 0.422; y = 0.415; w = 0.156; h = 0.148;
+            colorBackground[] = {0.04, 0.09, 0.05, 0.96};
         };
         class Header : RscText {
             idc = 9301; text = "NOKII | T1";
-            x = 0.437; y = 0.432; w = 0.088; h = 0.025;
+            x = 0.430; y = 0.425; w = 0.092; h = 0.026;
             colorText[] = {0.72, 0.98, 0.72, 1};
             sizeEx = 0.024;
         };
         class ClockText : RscText {
             idc = 9309; style = 1; text = "00:00";
-            x = 0.525; y = 0.432; w = 0.042; h = 0.025;
+            x = 0.522; y = 0.425; w = 0.048; h = 0.026;
             colorText[] = {0.72, 0.98, 0.72, 1};
             sizeEx = 0.024;
         };
     };
 
     class controls {
-        class SelfNum : RscText { idc = 9302; text = "---"; x = 0.437; y = 0.456; w = 0.126; h = 0.024; sizeEx = 0.025; colorText[] = {0.8,1,0.8,1}; };
-        class StatusText : RscText { idc = 9303; text = "IDLE"; x = 0.437; y = 0.48; w = 0.126; h = 0.024; sizeEx = 0.024; colorText[] = {0.9,1,0.8,1}; };
-        class TargetEdit : RscEdit { idc = 9304; text = ""; x = 0.437; y = 0.51; w = 0.126; h = 0.032; sizeEx = 0.028; };
+        class SelfNum : RscText { idc = 9302; text = "---"; x = 0.430; y = 0.454; w = 0.140; h = 0.025; sizeEx = 0.025; colorText[] = {0.8,1,0.8,1}; };
+        class StatusText : RscText { idc = 9303; text = "IDLE"; x = 0.430; y = 0.482; w = 0.140; h = 0.025; sizeEx = 0.024; colorText[] = {0.9,1,0.8,1}; };
+        class TargetEdit : RscEdit { idc = 9304; text = ""; x = 0.430; y = 0.512; w = 0.140; h = 0.036; sizeEx = 0.028; };
 
         class Key1 : BBUS_PHONES_ButtonLight { idc = -1; text = "1"; x = 0.44; y = 0.575; w = 0.038; h = 0.032; sizeEx = 0.028; action = "['KEY','1'] call BBUS_PHONES_fnc_cellUI;"; };
         class Key2 : BBUS_PHONES_ButtonLight { idc = -1; text = "2"; x = 0.481; y = 0.575; w = 0.038; h = 0.032; sizeEx = 0.028; action = "['KEY','2'] call BBUS_PHONES_fnc_cellUI;"; };
@@ -217,7 +217,7 @@ class BBUS_PHONES_CellT4_Dialog {
         class GlassDim : RscText {
             idc = -1;
             x = 0.355; y = 0.095; w = 0.29; h = 0.805;
-            colorBackground[] = {0.02, 0.05, 0.10, 0.55};
+            colorBackground[] = {0.02, 0.05, 0.10, 0.76};
         };
         class Header : RscText {
             idc = 9301; text = "TEKNIKO | T4";

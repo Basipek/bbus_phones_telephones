@@ -120,8 +120,11 @@ if (_cmd == "OPEN") exitWith {
         case _isPbx: {
             ctrlSetText [9201, "RECONFIGURE PBX ID"];
             ctrlSetText [9202, _obj getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"]];
-            ctrlShow [9203, false];
-            ctrlShow [9204, false];
+            ctrlShow [9203, true];
+            ctrlShow [9204, true];
+            ctrlSetText [9203, "DID / CELL NUM (blank = none):"];
+            private _curDid = _obj getVariable ["BBUS_PHONES_pbxCellNum", ""];
+            ctrlSetText [9204, if (_curDid == "NONE") then { "" } else { _curDid }];
         };
         default {
             ctrlSetText [9201, "RECONFIGURE CELL NETWORK ID"];
@@ -235,12 +238,19 @@ if (_cmd == "APPLY") exitWith {
                 hintSilent format ["Satphone ID set to: %1", _arg];
             };
             case _isPbxPhone: {
-                _obj setVariable ["BBUS_PHONES_pbxExt", _arg, true];
-                if (_rangeArg != "") then {
-                    _obj setVariable ["BBUS_PHONES_pbxId", _rangeArg, true];
+                private _oldExt = _obj getVariable ["BBUS_PHONES_pbxExt", ""];
+                private _oldPid = _obj getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"];
+                private _newPid = if (_rangeArg != "") then { _rangeArg } else { _oldPid };
+                if (_oldExt != "" && {(_oldExt != _arg) || {_oldPid != _newPid}}) then {
+                    ["UNREGISTER_PBX", _oldPid, _oldExt, _obj] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
                 };
+                _obj setVariable ["BBUS_PHONES_pbxExt", _arg, true];
+                _obj setVariable ["BBUS_PHONES_pbxId", _newPid, true];
+                private _pTier = getNumber (configFile >> "CfgVehicles" >> typeOf _obj >> "bbus_phones_tier");
+                ["REGISTER_PBX", _newPid, _arg, _obj, player, _pTier] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+                [_obj] call BBUS_PHONES_fnc_setDeviceScreen;
                 playSound "ComputerInit1";
-                hintSilent format ["PBX Phone Ext: %1 | PBX: %2", _arg, _obj getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"]];
+                hintSilent format ["PBX Phone Ext: %1 | PBX: %2", _arg, _newPid];
             };
             case _isRelay: {
                 private _maxR = (parseNumber _rangeArg) max 0;
@@ -252,8 +262,16 @@ if (_cmd == "APPLY") exitWith {
             case _isPbx: {
                 private _oldId = _obj getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"];
                 _obj setVariable ["BBUS_PHONES_pbxId", _arg, true];
+                private _didDigits = [_rangeArg] call _digitsOnly;
+                if (_didDigits == "") then {
+                    _obj setVariable ["BBUS_PHONES_pbxCellNum", "NONE", true];
+                    _obj setVariable ["BBUS_PHONES_allowCellCalls", false, true];
+                } else {
+                    _obj setVariable ["BBUS_PHONES_pbxCellNum", _didDigits, true];
+                    _obj setVariable ["BBUS_PHONES_allowCellCalls", true, true];
+                };
                 playSound "ComputerInit1";
-                hintSilent format ["PBX ID set to: %1", _arg];
+                hintSilent format ["PBX ID: %1 | DID: %2", _arg, if (_didDigits == "") then {"NONE"} else {_didDigits}];
 
                 // Disconnect all SIP phones (NOT analogue!) registered to the old PBX ID with an audible beep
                 if (_oldId != "" && {_oldId != _arg}) then {

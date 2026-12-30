@@ -92,7 +92,7 @@ switch (_cmd) do {
         };
         BBUS_PHONES_statusCache set [_magId, format ["PINGING %1...", _arg]];
         ctrlSetText [9502, format ["PINGING %1...", _arg]];
-        ["PING", "sat", _satId, "", [_arg, player]] remoteExecCall ["BBUS_PHONES_fnc_callRouter", 2];
+        ["PING", "sat", _satId, "", _arg] remoteExecCall ["BBUS_PHONES_fnc_callRouter", 2];
         [{
             params ["_mId", "_tgt"];
             if ((BBUS_PHONES_statusCache getOrDefault [_mId, ""]) == format ["PINGING %1...", _tgt]) then {

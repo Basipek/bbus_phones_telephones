@@ -1,3 +1,25 @@
+// Delta-time listener battery helper (600s = 10 min drain ON, 1.1x recharge OFF, no PFH)
+if (isNil "BBUS_PHONES_fnc_updateListenerBattery") then {
+    BBUS_PHONES_fnc_updateListenerBattery = {
+        params ["_lis"];
+        if (isNull _lis) exitWith { 0 };
+        private _maxBat = 600;
+        private _bat = _lis getVariable ["BBUS_PHONES_battery", _maxBat];
+        private _lastTs = _lis getVariable ["BBUS_PHONES_batteryTs", time];
+        private _isOn = _lis getVariable ["BBUS_PHONES_powerOn", false];
+        private _dt = (time - _lastTs) max 0;
+        if (_isOn) then {
+            _bat = (_bat - _dt) max 0;
+            if (_bat <= 0) then { _lis setVariable ["BBUS_PHONES_powerOn", false, true]; };
+        } else {
+            _bat = (_bat + (_dt * 1.1)) min _maxBat;
+        };
+        _lis setVariable ["BBUS_PHONES_battery", _bat, true];
+        _lis setVariable ["BBUS_PHONES_batteryTs", time, true];
+        _bat
+    };
+};
+
 // World interactions:
 // - Cell Towers & Sat Relays use SCROLL MENU (addAction) with generous 15m radius
 // - Cell Data Centres, PBX, Modems, Listeners, Jammers, FM/AM Radios & Deployed/Desk Phones use ACE 3 interactions
@@ -23,7 +45,7 @@ BBUS_PHONES_fnc_showCdrLocal = {
     private _lines = ["CDR LOG (newest first):"];
     private _maxShow = (count _entries) min 15;
     for "_i" from 0 to (_maxShow - 1) do {
-        (_entries # _i) params ["_ts", "_from", "_to", "_cat", ["_rt", []], ["_cid", ""], ["_cState", "UNANSWERED"]];
+        (_entries # _i) params ["_ts", "_from", "_to", "_cat", ["_rt", []], ["_cid", ""], ["_cState", "UNANSWERED"], ["_ansAt", 0], ["_durSec", 0]];
         private _elapsed = round ((time - _ts) max 0);
         private _ago = if (_elapsed < 60) then {
             format ["%1s ago", _elapsed]
@@ -41,7 +63,10 @@ BBUS_PHONES_fnc_showCdrLocal = {
             if (_mm < 10) then { format ["0%1", _mm] } else { str _mm },
             if (_ss < 10) then { format ["0%1", _ss] } else { str _ss }
         ];
-        _lines pushBack format ["%1 (%2) - %3<->%4 [%5]", _tStr, _ago, _from, _to, _cState];
+        private _durTxt = if (_durSec > 0) then {
+            if (_durSec < 60) then { format [" | %1s", _durSec] } else { format [" | %1m %2s", floor (_durSec / 60), _durSec mod 60] }
+        } else { "" };
+        _lines pushBack format ["%1 (%2) - %3<->%4 [%5%6]", _tStr, _ago, _from, _to, _cState, _durTxt];
     };
     [_lines joinString "\n", 12] call BBUS_PHONES_fnc_showHint;
 };
@@ -404,7 +429,7 @@ BBUS_PHONES_fnc_putdownHandsetLocal = _putdownHandsetCode;
 private _openSat = [
     "BBUS_PHONES_UseDeployedSat", "CoSat-P - Open Terminal", "",
     { ["OPEN", _target, format ["satobj_%1", netId _target], "bbus_phones_sat_packable"] call BBUS_PHONES_fnc_satUI; },
-    { alive _target },
+    { alive _target && {!(_target getVariable ["BBUS_PHONES_damaged", false])} },
     {}, [], [0, 0, 0], 4
 ] call ace_interact_menu_fnc_createAction;
 
@@ -423,7 +448,7 @@ private _pickupSatHs = [
             ["OPEN", _target, format ["satobj_%1", netId _target], "bbus_phones_sat_packable"] call BBUS_PHONES_fnc_satUI;
         };
     },
-    { alive _target && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
+    { alive _target && {!(_target getVariable ["BBUS_PHONES_damaged", false])} && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
     {}, [], [0, 0, 0], 4
 ] call ace_interact_menu_fnc_createAction;
 
@@ -444,7 +469,7 @@ private _putdownSatHs = [
     private _openSip = [
         "BBUS_PHONES_OpenSipUI", (if (_x == "bbus_phones_phone_analogue") then {"Analogue Phone - Open Panel"} else {"SIP Phone - Open Panel"}), "",
         { ["OPEN", _target] call BBUS_PHONES_fnc_sipUI; },
-        { alive _target },
+        { alive _target && {!(_target getVariable ["BBUS_PHONES_damaged", false])} },
         {}, [], [0, 0, 0], 4
     ] call ace_interact_menu_fnc_createAction;
 
@@ -454,7 +479,7 @@ private _putdownSatHs = [
             private _ans = [_target, false] call BBUS_PHONES_fnc_pickupHandsetLocal;
             if (!_ans) then { ["OPEN", _target] call BBUS_PHONES_fnc_sipUI; };
         },
-        { alive _target && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
+        { alive _target && {!(_target getVariable ["BBUS_PHONES_damaged", false])} && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
         {}, [], [0, 0, 0], 4
     ] call ace_interact_menu_fnc_createAction;
 
@@ -522,16 +547,46 @@ private _putdownSatHs = [
     [_x, 0, ["ACE_MainActions"], _pRemTap] call ace_interact_menu_fnc_addActionToClass;
 } forEach ["bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4", "bbus_phones_sat_deployed", "bbus_phones_landline_phone", "bbus_phones_payphone"];
 
-// EW: Async SIGINT Listeners
+// EW: SIGINT Listeners (Battery: 10 min drain when ON, 1.1x delta-time recharge when OFF)
 {
-    private _scan = [
-        "BBUS_PHONES_ActivateScan", "Capture Snapshot", "",
-        { playSound "ComputerInit2"; ["ACTIVATE_SCAN", _target, player] remoteExecCall ["BBUS_PHONES_fnc_ewSystem", 2]; },
-        { alive _target }
+    private _pwrOn = [
+        "BBUS_PHONES_ListenerOn", "Power ON", "",
+        {
+            private _bat = [_target] call BBUS_PHONES_fnc_updateListenerBattery;
+            if (_bat <= 0) exitWith {
+                playSound "ComputerCriticalBeep";
+                ["Battery depleted (0%). Wait for recharge.", 4] call BBUS_PHONES_fnc_showHint;
+            };
+            _target setVariable ["BBUS_PHONES_powerOn", true, true];
+            _target setVariable ["BBUS_PHONES_batteryTs", time, true];
+            [_target] call BBUS_PHONES_fnc_setDeviceScreen;
+            playSound "ComputerInit1";
+            [format ["Listener ON (Battery: %1%%)", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
+        },
+        { alive _target && {!(_target getVariable ["BBUS_PHONES_powerOn", false])} }
     ] call ace_interact_menu_fnc_createAction;
-    private _logs = [
-        "BBUS_PHONES_ViewScanLogs", "View Snapshot", "",
-        { playSound "click"; ["VIEW_LOGS", _target] call BBUS_PHONES_fnc_ewSystem; },
+    private _pwrOff = [
+        "BBUS_PHONES_ListenerOff", "Power OFF", "",
+        {
+            private _bat = [_target] call BBUS_PHONES_fnc_updateListenerBattery;
+            _target setVariable ["BBUS_PHONES_powerOn", false, true];
+            _target setVariable ["BBUS_PHONES_batteryTs", time, true];
+            [_target] call BBUS_PHONES_fnc_setDeviceScreen;
+            playSound "kestrel4500_exit_button_click";
+            [format ["Listener OFF — recharging (Battery: %1%%)", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
+        },
+        { alive _target && {_target getVariable ["BBUS_PHONES_powerOn", false]} }
+    ] call ace_interact_menu_fnc_createAction;
+    private _chkBat = [
+        "BBUS_PHONES_ListenerBattery", "Check Battery", "",
+        {
+            private _bat = [_target] call BBUS_PHONES_fnc_updateListenerBattery;
+            private _pct = round ((_bat / 600) * 100);
+            private _st = if (_target getVariable ["BBUS_PHONES_powerOn", false]) then { "ON (draining)" } else { "OFF (recharging 1.1x)" };
+            playSound "click";
+            [format ["BATTERY: %1%% (%2s / 600s)
+Status: %3", _pct, round _bat, _st], 5] call BBUS_PHONES_fnc_showHint;
+        },
         { alive _target }
     ] call ace_interact_menu_fnc_createAction;
     private _openMenu = [
@@ -540,8 +595,9 @@ private _putdownSatHs = [
         { alive _target }
     ] call ace_interact_menu_fnc_createAction;
     [_x, 0, ["ACE_MainActions"], _openMenu] call ace_interact_menu_fnc_addActionToClass;
-    [_x, 0, ["ACE_MainActions"], _scan] call ace_interact_menu_fnc_addActionToClass;
-    [_x, 0, ["ACE_MainActions"], _logs] call ace_interact_menu_fnc_addActionToClass;
+    [_x, 0, ["ACE_MainActions"], _pwrOn] call ace_interact_menu_fnc_addActionToClass;
+    [_x, 0, ["ACE_MainActions"], _pwrOff] call ace_interact_menu_fnc_addActionToClass;
+    [_x, 0, ["ACE_MainActions"], _chkBat] call ace_interact_menu_fnc_addActionToClass;
 } forEach ["bbus_phones_listener_cell", "bbus_phones_listener_sat", "bbus_phones_listener_rf"];
 
 // EW: Jammers (spawn OFF by default, configurable tier/range + power toggle)
@@ -603,7 +659,7 @@ private _payPickup = [
         private _ans = [_target, false] call BBUS_PHONES_fnc_pickupHandsetLocal;
         if (!_ans) then { ["OPEN", _target] call BBUS_PHONES_fnc_payphoneUI; };
     },
-    { alive _target && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
+    { alive _target && {!(_target getVariable ["BBUS_PHONES_damaged", false])} && {isNull (player getVariable ["BBUS_PHONES_handsetObj", objNull])} },
     {}, [], [0, 0, 1.1], 4
 ] call ace_interact_menu_fnc_createAction;
 private _payPutdown = [
@@ -662,6 +718,32 @@ private _llPutdown = [
     "bbus_phones_listener_cell", "bbus_phones_listener_sat", "bbus_phones_listener_rf",
     "bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4",
     "bbus_phones_sat_deployed", "bbus_phones_landline_phone"
+];
+
+// Make world phones inoperable when hit directly by a projectile or destroyed
+private _onPhoneDamaged = {
+    params ["_unit"];
+    if (isNull _unit || {_unit getVariable ["BBUS_PHONES_damaged", false]}) exitWith {};
+    _unit setVariable ["BBUS_PHONES_damaged", true, true];
+    _unit setVariable ["BBUS_PHONES_displayStatus", "DAMAGED", true];
+    _unit setVariable ["BBUS_PHONES_displayPeer", "", true];
+    ["STOP", _unit] call BBUS_PHONES_fnc_worldSpeaker;
+    [_unit] call BBUS_PHONES_fnc_setDeviceScreen;
+};
+BBUS_PHONES_fnc_onPhoneDamaged = _onPhoneDamaged;
+{
+    [_x, "init", {
+        params ["_o"];
+        _o addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.02) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
+        _o addEventHandler ["Killed", { params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
+    }, true, [], true] call CBA_fnc_addClassEventHandler;
+    {
+        _x addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.02) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
+        _x addEventHandler ["Killed", { params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
+    } forEach (allMissionObjects _x);
+} forEach [
+    "bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4",
+    "bbus_phones_sat_deployed", "bbus_phones_landline_phone", "bbus_phones_payphone"
 ];
 
 

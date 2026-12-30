@@ -70,6 +70,12 @@ switch (_event) do {
                 BBUS_PHONES_satIdCache set [str _newId, BBUS_PHONES_satIdCache get _oldId];
                 BBUS_PHONES_satIdCache deleteAt _oldId;
             };
+            if (_oldId in BBUS_PHONES_ringtoneCache) then {
+                private _migratedRing = BBUS_PHONES_ringtoneCache get _oldId;
+                BBUS_PHONES_ringtoneCache set [str _newId, _migratedRing];
+                BBUS_PHONES_ringtoneCache deleteAt _oldId;
+                ["SET_RINGTONE", str _newId, _migratedRing] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+            };
         };
     };
 
@@ -90,10 +96,22 @@ switch (_event) do {
     };
 
     case "SHOW_DEVICES": {
-        createDialog "BBUS_PHONES_Devices_Dialog";
+        uiNamespace setVariable ["BBUS_PHONES_activeDevicesNetId", _peerId];
+        if (isNull (findDisplay 9850)) then { createDialog "BBUS_PHONES_Devices_Dialog"; };
         ctrlSetText [9851, format ["DEVICES | %1", _peerId]];
         lbClear 9852;
-        { lbAdd [9852, _x]; } forEach (_data splitString "|");
+        {
+            private _ri = lbAdd [9852, _x];
+            if ((_x find "  ") == 0) then {
+                private _parts = (_x select [2]) splitString "|";
+                if (count _parts > 0) then {
+                    private _rawN = ((_parts # 0) splitString " ") joinString "";
+                    if (_rawN != "" && {_rawN != "(nonumber)"}) then {
+                        lbSetData [9852, _ri, _rawN];
+                    };
+                };
+            };
+        } forEach (_data splitString "|");
     };
 
     case "PBX_STATUS": {
@@ -139,11 +157,17 @@ switch (_event) do {
             [format ["[%1] INCOMING call from %2", [_magId] call _phoneLabel, _peerId], 5] call BBUS_PHONES_fnc_showHint;
         };
 
+        if (!isNull _attachObj && {(!alive _attachObj) || {_attachObj getVariable ["BBUS_PHONES_damaged", false]}}) exitWith {};
         if (!_vibrate) then {
             if (BBUS_PHONES_ringLoopHandle != -1) exitWith {};
             if (isNull _attachObj) then { _attachObj = player; };
 
-            private _em = createVehicle ["Land_HelipadEmpty_F", getPosATL _attachObj, [], 0, "CAN_COLLIDE"];
+            private _useLocalSay = (_isHandsetRing || {_isDroppedHolder});
+            private _em = if (_useLocalSay) then {
+                "Land_HelipadEmpty_F" createVehicleLocal (getPosATL _attachObj)
+            } else {
+                createVehicle ["Land_HelipadEmpty_F", getPosATL _attachObj, [], 0, "CAN_COLLIDE"]
+            };
             private _offset = if (_attachObj isEqualTo player) then { [0, 0, 1.2] } else { [0, 0, 0.15] };
             _em attachTo [_attachObj, _offset];
             player setVariable ["BBUS_PHONES_ringEmitter", _em];
@@ -154,9 +178,13 @@ switch (_event) do {
                 if (_isHandsetRing || {_magId in BBUS_PHONES_satIdCache}) then { "bbus_phone_pbx_ringtone" } else { "bbus_phone_cell_turnMeOn" }
             };
             private _ringDist = if (_ringSound == "bbus_phone_pbx_ringtone") then { 33 } else { 28 };
-            [_em, [_ringSound, _ringDist]] remoteExecCall ["say3D", 0];
+            if (_useLocalSay) then {
+                _em say3D [_ringSound, _ringDist];
+            } else {
+                [_em, [_ringSound, _ringDist]] remoteExecCall ["say3D", 0];
+            };
 
-            if (_isHandsetRing && {!(_attachObj isEqualTo player)}) then {
+            if (_isHandsetRing && {!(_attachObj isEqualTo player)} && {!(_attachObj isKindOf "CAManBase")}) then {
                 _attachObj setVariable ["BBUS_PHONES_displayStatus", "INCOMING", true];
                 _attachObj setVariable ["BBUS_PHONES_displayPeer", _peerId, true];
                 [_attachObj] call BBUS_PHONES_fnc_setDeviceScreen;
@@ -165,15 +193,19 @@ switch (_event) do {
             if (_ringSound == "bbus_phone_pbx_ringtone") then {
                 BBUS_PHONES_ringLoopHandle = [{
                     params ["_args", "_handle"];
-                    _args params ["_mId", "_emitter", "_snd", "_dist"];
+                    _args params ["_mId", "_emitter", "_snd", "_dist", "_localOnly"];
                     private _st = BBUS_PHONES_statusCache getOrDefault [_mId, ""];
                     if (_st find "INCOMING" != 0 || {isNull _emitter}) exitWith {
                         if (!isNull _emitter) then { deleteVehicle _emitter; };
                         [_handle] call CBA_fnc_removePerFrameHandler;
                         BBUS_PHONES_ringLoopHandle = -1;
                     };
-                    [_emitter, [_snd, _dist]] remoteExecCall ["say3D", 0];
-                }, 6, [_magId, _em, _ringSound, _ringDist]] call CBA_fnc_addPerFrameHandler;
+                    if (_localOnly) then {
+                        _emitter say3D [_snd, _dist];
+                    } else {
+                        [_emitter, [_snd, _dist]] remoteExecCall ["say3D", 0];
+                    };
+                }, 6, [_magId, _em, _ringSound, _ringDist, _useLocalSay]] call CBA_fnc_addPerFrameHandler;
             };
         };
     };
@@ -258,7 +290,13 @@ switch (_event) do {
             ["LINK", _payload, _vol, _sp, true] call BBUS_PHONES_fnc_linkPhoneRadio;
         };
         if (_isHandsetPhone && {_sp} && {!isNull _phoneObj}) then {
-            ["START", _phoneObj, _payload, 10] call BBUS_PHONES_fnc_worldSpeaker;
+            [
+                { !(player getVariable ["BBUS_PHONES_tempRadioGiven", false]) || {(player getVariable ["BBUS_PHONES_tempRadioId", ""]) != ""} },
+                { params ["_pObj", "_freq"]; if (!isNull _pObj && {alive _pObj}) then { ["START", _pObj, _freq, 10] call BBUS_PHONES_fnc_worldSpeaker; }; },
+                [_phoneObj, _payload],
+                3.5,
+                { params ["_pObj", "_freq"]; if (!isNull _pObj && {alive _pObj}) then { ["START", _pObj, _freq, 10] call BBUS_PHONES_fnc_worldSpeaker; }; }
+            ] call CBA_fnc_waitUntilAndExecute;
         };
 
         BBUS_PHONES_sipHoldCache set [_magId, false];
@@ -367,7 +405,8 @@ switch (_event) do {
                 [_mwiObj] call BBUS_PHONES_fnc_setDeviceScreen;
             };
         };
-        if ([_magId] call _isUsingPhone) then { [format ["[%1] New %2 from %3", [_magId] call _phoneLabel, _quality, _peerId], 5] call BBUS_PHONES_fnc_showHint; };
+        private _isInvSms = (_magId find "pbxobj_" != 0 && {_magId find "payobj_" != 0} && {_magId find "satobj_" != 0} && {_targetObj isEqualTo player});
+        if (_isInvSms || {[_magId] call _isUsingPhone}) then { [format ["[%1] New %2 from %3", [_magId] call _phoneLabel, _quality, _peerId], 5] call BBUS_PHONES_fnc_showHint; };
     };
 };
 

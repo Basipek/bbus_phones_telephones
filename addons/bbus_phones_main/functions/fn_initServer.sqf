@@ -140,6 +140,7 @@ BBUS_PHONES_nextItemId      = 1;
             private _tier = getNumber (configFile >> "CfgVehicles" >> typeOf _phone >> "bbus_phones_tier");
             private _isAnalogue = (_phone isKindOf "bbus_phones_phone_analogue");
             private _ext = _phone getVariable ["BBUS_PHONES_pbxExt", ""];
+            if (_ext != "") then { _phone setVariable ["BBUS_PHONES_edenExt", _ext, true]; };
             private _ok = false;
 
             if (_isAnalogue) then {
@@ -172,6 +173,7 @@ BBUS_PHONES_nextItemId      = 1;
     {
         private _num = _x getVariable ["BBUS_PHONES_payphoneNum", ""];
         if (_num != "") then {
+            _x setVariable ["BBUS_PHONES_edenNum", _num, true];
             private _nid = _x getVariable ["BBUS_PHONES_netId", "5G-Netpek"];
             if (_nid == "") then { _nid = "5G-Netpek"; };
             ["REGISTER_PAYPHONE", format ["payobj_%1", netId _x], _x, _nid, _x, _num] call BBUS_PHONES_fnc_dbPhones;
@@ -236,7 +238,10 @@ BBUS_PHONES_nextItemId      = 1;
         private _connM = _pbx getVariable ["BBUS_PHONES_connectedModem", objNull];
         if (!isNull _connM && {_connM isKindOf "bbus_phones_modem_5g"} && {_pbx getVariable ["BBUS_PHONES_allowCellCalls", false]}) then {
             private _customNum = _pbx getVariable ["BBUS_PHONES_pbxCellNum", ""];
-            if (_customNum != "") then { _connM setVariable ["BBUS_PHONES_modemCellNum", _customNum, true]; };
+            if (_customNum != "" && {_customNum != "NONE"}) then {
+                _pbx setVariable ["BBUS_PHONES_edenDid", _customNum, true];
+                _connM setVariable ["BBUS_PHONES_modemCellNum", _customNum, true];
+            };
             ["SET_PBX_CELL_MODEM", _pbx, _connM, true] call BBUS_PHONES_fnc_dbPhones;
         };
     } forEach (allMissionObjects "bbus_phones_pbx_unit");

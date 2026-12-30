@@ -41,6 +41,7 @@ private _showTab = {
     ];
     ctrlShow [9643, _isDial && {_tier >= 2}];
     ctrlShow [9672, _isDial && {!_isAnalogue}];
+    ctrlShow [9676, _isDial];
 };
 
 private _sanitize10 = {
@@ -233,6 +234,7 @@ switch (_cmd) do {
         private _curR = _obj getVariable ["BBUS_PHONES_ringtone", "bbus_phone_pbx_ringtone"];
         private _rLbl = switch (_curR) do { case "bbus_phone_cell_turnMeOn": {"CELL"}; case "bbus_phone_altRingtone": {"ALT"}; default {"PBX"}; };
         ctrlSetText [9672, format ["RING: %1", _rLbl]];
+        ctrlSetText [9676, if (_obj getVariable ["BBUS_PHONES_autoAnswer", false]) then { "AUTO: ON" } else { "AUTO: OFF" }];
         call _syncUi;
 
         private _fmtSipClk = {
@@ -574,6 +576,13 @@ switch (_cmd) do {
 
         ctrlSetText [9630, format ["EXT: %1 | PBX: %2", _cleanExt, _cleanPbx]];
         ["REGISTER_PBX", _cleanPbx, _cleanExt, _obj, player, _tier] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+    };
+    case "TOGGLE_AUTO_ANSWER": {
+        private _cur = _obj getVariable ["BBUS_PHONES_autoAnswer", false];
+        private _nxt = !_cur;
+        _obj setVariable ["BBUS_PHONES_autoAnswer", _nxt, true];
+        ctrlSetText [9676, if (_nxt) then { "AUTO: ON" } else { "AUTO: OFF" }];
+        playSound "ClickSoft";
     };
     case "CYCLE_RINGTONE": {
         if (_isAnalogue) exitWith {};

@@ -317,8 +317,14 @@ class BBUS_PHONES_SipPhone_Dialog {
         class SipRingBtn : BBUS_PHONES_ButtonLight {
             idc = 9672; text = "RING: PBX";
             tooltip = "Cycle ringtone & preview sound";
-            x = 0.506; y = 0.764; w = 0.236; h = 0.038;
+            x = 0.506; y = 0.764; w = 0.114; h = 0.038;
             action = "['CYCLE_RINGTONE'] call BBUS_PHONES_fnc_sipUI;";
+        };
+        class SipAutoAnsBtn : BBUS_PHONES_ButtonLight {
+            idc = 9676; text = "AUTO: OFF";
+            tooltip = "Auto-answer incoming calls in 3s on speaker";
+            x = 0.628; y = 0.764; w = 0.114; h = 0.038;
+            action = "['TOGGLE_AUTO_ANSWER'] call BBUS_PHONES_fnc_sipUI;";
         };
         class RefreshClkBtn : BBUS_PHONES_ButtonLight {
             idc = 9673; text = "REFRESH CLOCK";

@@ -4,7 +4,7 @@
  * - Desk / Sat / Landline phones display digital clock on top line, status/ext on line 2, peer/status on line 3.
  */
 params ["_obj", ["_line1", ""], ["_line2", ""], ["_fgHex", "#66ff88"], ["_bgHex", "#08120d"], ["_line3", ""]];
-if (isNull _obj) exitWith {};
+if (isNull _obj || {_obj isKindOf "CAManBase"}) exitWith {};
 
 private _cls = typeOf _obj;
 private _selNames = getArray (configFile >> "CfgVehicles" >> _cls >> "hiddenSelections");
@@ -76,6 +76,12 @@ if (_line1 == "") then {
             };
             _fgHex = "#ffdd88";
             _bgHex = "#100c04";
+        };
+        case (_obj getVariable ["BBUS_PHONES_damaged", false] || {!alive _obj}): {
+            _line1 = "OFFLINE";
+            _line2 = "DAMAGED";
+            _fgHex = "#ff4444";
+            _bgHex = "#180404";
         };
         default {
             // SIP / Analogue desk phones: clock moved one line UP (its own top line)

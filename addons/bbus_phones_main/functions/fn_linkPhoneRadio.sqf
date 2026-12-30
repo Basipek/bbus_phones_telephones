@@ -11,7 +11,10 @@ if (!hasInterface) exitWith {};
 private _restoreSaved = {
     params ["_saved"];
     {
-        _x params ["_origItem", "_origSettings"];
+        _x params ["_origItem", "_origSettings", ["_inInv", false]];
+        if (_inInv && {_origItem in (items player)}) then {
+            player removeItem _origItem;
+        };
         if !(_origItem in (assignedItems player)) then {
             player linkItem _origItem;
         };
@@ -64,12 +67,18 @@ if (_mode == "LINK") exitWith {
     private _myGen = (player getVariable ["BBUS_PHONES_linkGen", 0]) + 1;
     player setVariable ["BBUS_PHONES_linkGen", _myGen];
 
-    // 1. Save & unlink player's existing SW radio(s)
+    // 1. Save player's existing SW radio(s) — move to inventory if space permits so leaders can keep listening!
     private _saved = [];
     {
         if (!isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio}) then {
-            _saved pushBack [_x, _x call TFAR_fnc_getSwSettings];
+            private _cfg = _x call TFAR_fnc_getSwSettings;
+            private _keptInInv = false;
             player unlinkItem _x;
+            if (player canAdd _x) then {
+                player addItem _x;
+                _keptInInv = true;
+            };
+            _saved pushBack [_x, _cfg, _keptInInv];
         };
     } forEach (assignedItems player);
     player setVariable ["BBUS_PHONES_savedSwRadios", _saved];
@@ -100,13 +109,7 @@ if (_mode == "LINK") exitWith {
                 if ("TFAR_anprc152" in (assignedItems player) && {!("TFAR_anprc152" in _savedNames)}) then {
                     player unlinkItem "TFAR_anprc152";
                 };
-                {
-                    _x params ["_origItem", "_origSettings"];
-                    if !(_origItem in (assignedItems player)) then { player linkItem _origItem; };
-                    if (!isNil "_origSettings" && {!isNil "TFAR_fnc_setSwSettings"}) then {
-                        [_origItem, _origSettings] call TFAR_fnc_setSwSettings;
-                    };
-                } forEach _savedList;
+                [_savedList] call _restoreSaved;
             };
 
             if (isNil "_radio" || {_radio == ""}) exitWith {};
@@ -164,13 +167,7 @@ if (_mode == "LINK") exitWith {
             };
             player setVariable ["BBUS_PHONES_tempRadioGiven", false];
             player setVariable ["BBUS_PHONES_tempRadioId", ""];
-            {
-                _x params ["_origItem", "_origSettings"];
-                if !(_origItem in (assignedItems player)) then { player linkItem _origItem; };
-                if (!isNil "_origSettings" && {!isNil "TFAR_fnc_setSwSettings"}) then {
-                    [_origItem, _origSettings] call TFAR_fnc_setSwSettings;
-                };
-            } forEach _savedList;
+            [_savedList] call _restoreSaved;
             player setVariable ["BBUS_PHONES_savedSwRadios", []];
         }
     ] call CBA_fnc_waitUntilAndExecute;

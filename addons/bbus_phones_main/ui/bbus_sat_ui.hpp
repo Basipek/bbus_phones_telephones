@@ -13,9 +13,13 @@ class BBUS_PHONES_SatT1_Dialog {
             idc = -1; text = "\bbus_phones_main\ui\textures\sat_t1.paa";
             x = 0.16; y = -0.04; w = 0.68; h = 1.08;
         };
+        class PanelTint : RscText {
+            idc = -1; x = 0.405; y = 0.352; w = 0.190; h = 0.148;
+            colorBackground[] = {0.58, 0.66, 0.48, 0.90};
+        };
         class Title : RscText {
             idc = 9501; text = "SA-7 | TIER 1";
-            x = 0.415; y = 0.36; w = 0.17; h = 0.028; sizeEx = 0.027; colorText[] = {0.1,0.16,0.08,1};
+            x = 0.415; y = 0.360; w = 0.170; h = 0.026; sizeEx = 0.026; colorText[] = {0.08,0.14,0.06,1};
         };
     };
 
@@ -50,9 +54,13 @@ class BBUS_PHONES_SatT2_Dialog {
             idc = -1; text = "\bbus_phones_main\ui\textures\sat_t2.paa";
             x = 0.16; y = -0.04; w = 0.68; h = 1.08;
         };
+        class PanelTint : RscText {
+            idc = -1; x = 0.305; y = 0.517; w = 0.170; h = 0.138;
+            colorBackground[] = {0.02, 0.06, 0.03, 0.88};
+        };
         class Title : RscText {
             idc = 9501; text = "AN/PSC-4 | TIER 2";
-            x = 0.315; y = 0.525; w = 0.15; h = 0.026; sizeEx = 0.025; colorText[] = {0.72,0.98,0.82,1};
+            x = 0.315; y = 0.525; w = 0.150; h = 0.026; sizeEx = 0.025; colorText[] = {0.72,0.98,0.82,1};
         };
     };
 

@@ -4,7 +4,7 @@
 // - RF Listener:   lists active transmissions within range + bearing ONLY (cannot tune in).
 params ["_cmd", ["_arg", objNull]];
 
-if (_cmd == "OPEN" && {_arg isEqualType objNull}) then {
+if (_cmd in ["OPEN", "OPEN_LOGS"] && {_arg isEqualType objNull} && {!isNull _arg}) then {
     uiNamespace setVariable ["BBUS_PHONES_activeListenerObj", _arg];
 };
 private _listener = uiNamespace getVariable ["BBUS_PHONES_activeListenerObj", objNull];
@@ -22,7 +22,17 @@ private _refresh = {
         case "rf":  { "RF LISTENER — BEARINGS ONLY (NO RX)" };
         default     { "CELL LISTENER — ACTIVE CALLS" };
     };
-    ctrlSetText [9751, _title];
+    private _bat = [_listener] call BBUS_PHONES_fnc_updateListenerBattery;
+    private _batPct = round ((_bat / 600) * 100);
+    private _isOn = _listener getVariable ["BBUS_PHONES_powerOn", false];
+    ctrlSetText [9751, format ["%1  |  BAT: %2%% [%3]", _title, _batPct, if (_isOn) then {"ON"} else {"OFF"}]];
+    ctrlSetText [9757, if (_isOn) then { "PWR: ON" } else { "PWR: OFF" }];
+    if (!_isOn) exitWith {
+        lbAdd [9752, format ["(powered off — recharging | %1%%)", _batPct]];
+        uiNamespace setVariable ["BBUS_PHONES_listenerCallsList", []];
+        ctrlEnable [9754, false];
+        ctrlSetText [9753, format ["POWERED OFF | BAT %1%%", _batPct, round _bat]];
+    };
 
     // RF Listener cannot tune in — show bearing only
     private _canRx = (_band != "rf");
@@ -61,18 +71,20 @@ private _refresh = {
 
             if (_match) then {
                 private _brg = if (!isNull _brgObj) then { round (_listener getDir _brgObj) } else { 0 };
+                private _durSec = if (_t0 > 0) then { round ((diag_tickTime - _t0) max 0) } else { 0 };
+                private _durStr = if (_durSec < 60) then { format ["%1s", _durSec] } else { format ["%1m %2s", floor (_durSec / 60), _durSec mod 60] };
                 _list pushBack [_fromId, _showTo, _freq, _q, _cat, _brg];
                 if (_band == "rf") then {
                     if (_q == "HD") then {
-                        lbAdd [9752, format ["TX [ENCRYPTED - T3+] | BRG %1 deg", _brg]];
+                        lbAdd [9752, format ["TX [ENCRYPTED - T3+] | BRG %1 deg | %2", _brg, _durStr]];
                     } else {
-                        lbAdd [9752, format ["TX %1 MHz [CLEAR] | BRG %2 deg | %3<->%4", _freq, _brg, _fromId, _showTo]];
+                        lbAdd [9752, format ["TX %1 MHz [CLEAR] | BRG %2 deg | %3<->%4 | %5", _freq, _brg, _fromId, _showTo, _durStr]];
                     };
                 } else {
                     if (_q == "HD") then {
-                        lbAdd [9752, format ["[ENCRYPTED - T3+] (%1) | BRG %2 deg", toUpper _cat, _brg]];
+                        lbAdd [9752, format ["[ENCRYPTED - T3+] (%1) | BRG %2 deg | %3", toUpper _cat, _brg, _durStr]];
                     } else {
-                        lbAdd [9752, format ["%1<->%2 [%3] | BRG %4 deg", _fromId, _showTo, _q, _brg]];
+                        lbAdd [9752, format ["%1<->%2 [%3] | BRG %4 deg | %5", _fromId, _showTo, _q, _brg, _durStr]];
                     };
                 };
             };
@@ -84,7 +96,7 @@ private _refresh = {
         {
             if (alive _x && {(_listener distance _x) <= _maxRng} && {(_x getVariable ["tf_isSpeaking", false]) || {(_x getVariable ["BBUS_PHONES_activeCallFreq", ""]) != ""}}) then {
                 private _b = round (_listener getDir _x);
-                lbAdd [9752, format ["RF TX [KEYED] | BRG %1 deg | %2m", _b, round (_listener distance _x)]];
+                lbAdd [9752, format ["RF TX [KEYED] | BRG %1 deg", _b]];
                 _list pushBack ["RF", "TX", "", "LQ", "rf", _b];
             };
         } forEach allUnits;
@@ -92,26 +104,25 @@ private _refresh = {
             if (alive _x && {_x getVariable ["BBUS_PHONES_fmOn", false]} && {(_listener distance _x) <= _maxRng}) then {
                 private _b = round (_listener getDir _x);
                 private _f = _x getVariable ["BBUS_PHONES_fmFreq", "98.50"];
-                lbAdd [9752, format ["FM TX %1 MHz | BRG %2 deg | %3m", _f, _b, round (_listener distance _x)]];
+                lbAdd [9752, format ["FM TX %1 MHz | BRG %2 deg", _f, _b]];
                 _list pushBack ["FM", _f, _f, "LQ", "rf", _b];
             };
         } forEach (allMissionObjects "bbus_phones_fm_transmitter");
     } else {
-        // Cell/Sat Listeners: catch recent SMS matching band (respects T3+ encryption)
-        if (!isNil "BBUS_PHONES_recentSmsLog") then {
-            {
-                _x params ["_sFrom", "_sTo", "_sTxt", "_sType", "_sQ", "_sCat", "_sObj"];
-                if (_sCat == _band && {!isNull _sObj} && {(_listener distance _sObj) <= _maxRng}) then {
-                    private _b = round (_listener getDir _sObj);
-                    if (_sQ == "HD") then {
-                        lbAdd [9752, format ["%1 [ENCRYPTED - T3+] | BRG %2 deg", _sType, _b]];
-                    } else {
-                        lbAdd [9752, format ["%1 %2->%3: %4 | BRG %5 deg", _sType, _sFrom, _sTo, _sTxt select [0, 24], _b]];
-                    };
-                    _list pushBack [_sFrom, _sTo, "", _sQ, _sCat, _b];
+        // Cell/Sat Listeners: show SMS captured ONLY while this listener was powered ON
+        private _capSms = _listener getVariable ["BBUS_PHONES_capturedSms", []];
+        {
+            _x params ["_sFrom", "_sTo", "_sTxt", "_sType", "_sQ", "_sCat", "_sObj"];
+            if (_sCat == _band) then {
+                private _b = if (!isNull _sObj) then { round (_listener getDir _sObj) } else { 0 };
+                if (_sQ == "HD") then {
+                    lbAdd [9752, format ["%1 [ENCRYPTED - T3+] | BRG %2 deg", _sType, _b]];
+                } else {
+                    lbAdd [9752, format ["%1 %2->%3: %4 | BRG %5 deg", _sType, _sFrom, _sTo, _sTxt select [0, 24], _b]];
                 };
-            } forEach BBUS_PHONES_recentSmsLog;
-        };
+                _list pushBack [_sFrom, _sTo, "", _sQ, _sCat, _b];
+            };
+        } forEach _capSms;
     };
 
     // Detect active jammers within listener range
@@ -129,10 +140,7 @@ private _refresh = {
                     default                        { "WI-FI" };
                 };
                 private _jBrg = round (_listener getDir _x);
-                private _jDist = round (_listener distance _x);
-                private _cfgR = getNumber (configFile >> "CfgVehicles" >> typeOf _x >> "bbus_phones_jamRadius");
-                private _effR = round ((_x getVariable ["BBUS_PHONES_jamRadius", _cfgR]) * ((1 - ((damage _x) min 1 max 0)) ^ 3));
-                lbAdd [9752, format ["JAMMER [%1] | BRG %2 deg | %3m (R:%4m)", _jType, _jBrg, _jDist, _effR]];
+                lbAdd [9752, format ["JAMMER [%1] | BRG %2 deg", _jType, _jBrg]];
                 _list pushBack ["JAMMER", _jType, "", "HD", "jammer", _jBrg];
             };
         } forEach (allMissionObjects _x);
@@ -148,8 +156,66 @@ switch (_cmd) do {
         playSound "click";
         call _refresh;
     };
+    case "OPEN_LOGS": {
+        createDialog "BBUS_PHONES_ListenerLogs_Dialog";
+        playSound "click";
+        ["REFRESH_LOGS"] call BBUS_PHONES_fnc_listenerUI;
+    };
+    case "REFRESH_LOGS": {
+        if (isNull (findDisplay 9760)) exitWith {};
+        private _band = getText (configFile >> "CfgVehicles" >> typeOf _listener >> "bbus_phones_listenBand");
+        ctrlSetText [9761, format ["%1 LISTENER — LOGS & SNAPSHOTS", toUpper _band]];
+        lbClear 9762;
+        private _calls = _listener getVariable ["BBUS_PHONES_callLog", []];
+        private _snaps = _listener getVariable ["BBUS_PHONES_scanResults", []];
+        private _capSms = _listener getVariable ["BBUS_PHONES_capturedSms", []];
+        if (count _calls > 0) then {
+            lbAdd [9762, "=== LOGGED CALLS (DURATION) ==="];
+            {
+                _x params ["_ts", "_cf", "_ct", "_cc", "_cq", "_cb", "_cdur"];
+                private _dStr = if (_cdur < 60) then { format ["%1s", _cdur] } else { format ["%1m %2s", floor (_cdur / 60), _cdur mod 60] };
+                if (_cq == "HD") then {
+                    lbAdd [9762, format ["[ENCRYPTED] (%1) | BRG %2 deg | %3", toUpper _cc, _cb, _dStr]];
+                } else {
+                    lbAdd [9762, format ["%1<->%2 (%3) | BRG %4 deg | %5", _cf, _ct, toUpper _cc, _cb, _dStr]];
+                };
+            } forEach _calls;
+        };
+        if (count _capSms > 0) then {
+            lbAdd [9762, "=== CAPTURED SMS ==="];
+            {
+                _x params ["_sf", "_st", "_stxt", "_stype", "_sq", "_scat", "_sobj"];
+                private _sb = if (!isNull _sobj) then { round (_listener getDir _sobj) } else { 0 };
+                if (_sq == "HD") then {
+                    lbAdd [9762, format ["%1 [ENCRYPTED] | BRG %2 deg", _stype, _sb]];
+                } else {
+                    lbAdd [9762, format ["%1 %2->%3: %4 | BRG %5 deg", _stype, _sf, _st, _stxt select [0, 32], _sb]];
+                };
+            } forEach _capSms;
+        };
+        if (count _snaps > 0) then {
+            lbAdd [9762, "=== SNAPSHOT ==="];
+            { lbAdd [9762, _x]; } forEach _snaps;
+        };
+        if (count _calls == 0 && {count _capSms == 0} && {count _snaps == 0}) then {
+            lbAdd [9762, "(no captured logs or snapshots yet)"];
+        };
+    };
     case "REFRESH": {
         playSound "ClickSoft";
+        call _refresh;
+    };
+    case "TOGGLE_POWER": {
+        private _bat = [_listener] call BBUS_PHONES_fnc_updateListenerBattery;
+        private _curOn = _listener getVariable ["BBUS_PHONES_powerOn", false];
+        if (!_curOn && {_bat <= 0}) exitWith {
+            playSound "ComputerCriticalBeep";
+            ctrlSetText [9753, "BATTERY DEPLETED (0%)"];
+        };
+        _listener setVariable ["BBUS_PHONES_powerOn", !_curOn, true];
+        _listener setVariable ["BBUS_PHONES_batteryTs", time, true];
+        [_listener] call BBUS_PHONES_fnc_setDeviceScreen;
+        playSound (if (!_curOn) then { "ComputerInit1" } else { "kestrel4500_exit_button_click" });
         call _refresh;
     };
     case "LISTEN": {

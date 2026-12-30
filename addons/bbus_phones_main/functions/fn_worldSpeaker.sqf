@@ -60,24 +60,27 @@ if (_mode == "START") exitWith {
         {
             params ["_before", "_obj", "", "", "", "", "_gen"];
             if (isNull _obj || {(_obj getVariable ["BBUS_PHONES_spkrGen", 0]) != _gen}) exitWith { true };
+            private _tempId = player getVariable ["BBUS_PHONES_tempRadioId", ""];
             private _all = (items player + assignedItems player) select {
-                !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {_x != "TFAR_anprc152"} && {!(_x in _before)}
+                !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {_x != "TFAR_anprc152"} && {_x != _tempId} && {!(_x in _before)}
             };
             (count _all > 0)
         },
         {
             params ["_before", "_obj", "_freq", "_v", "_usedSlot", "_savedSw", "_gen"];
             if (isNull _obj || {!alive _obj} || {(_obj getVariable ["BBUS_PHONES_spkrGen", 0]) != _gen}) exitWith {
+                private _tempId = player getVariable ["BBUS_PHONES_tempRadioId", ""];
                 private _stale = (items player + assignedItems player) select {
-                    !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {!(_x in _before)}
+                    !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {_x != _tempId} && {!(_x in _before)}
                 };
                 { player removeItem _x; player unlinkItem _x; } forEach _stale;
                 if ("TFAR_anprc152" in items player) then { player removeItem "TFAR_anprc152"; };
                 if ("TFAR_anprc152" in assignedItems player) then { player unlinkItem "TFAR_anprc152"; };
                 if (_usedSlot && {_savedSw != ""}) then { player linkItem _savedSw; };
             };
+            private _tempId = player getVariable ["BBUS_PHONES_tempRadioId", ""];
             private _newRadios = (items player + assignedItems player) select {
-                !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {_x != "TFAR_anprc152"} && {!(_x in _before)}
+                !isNil "TFAR_fnc_isRadio" && {_x call TFAR_fnc_isRadio} && {_x != "TFAR_anprc152"} && {_x != _tempId} && {!(_x in _before)}
             };
             if (count _newRadios == 0) exitWith {
                 if (_usedSlot && {_savedSw != ""}) then { player linkItem _savedSw; };

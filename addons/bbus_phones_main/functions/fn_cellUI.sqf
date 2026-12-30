@@ -22,6 +22,9 @@ switch (_cmd) do {
             ["ASSIGN_ITEM_ID", player, _class, _magId] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
         } else {
             ["REGISTER_CELL", _magId, player, _netId, _tier] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+            if (_magId in BBUS_PHONES_ringtoneCache) then {
+                ["SET_RINGTONE", _magId, BBUS_PHONES_ringtoneCache get _magId] remoteExecCall ["BBUS_PHONES_fnc_dbPhones", 2];
+            };
         };
         private _dlg = switch (_tier) do { case 1: {"BBUS_PHONES_CellT1_Dialog"}; case 2: {"BBUS_PHONES_CellT2_Dialog"}; case 3: {"BBUS_PHONES_CellT3_Dialog"}; default {"BBUS_PHONES_CellT4_Dialog"}; };
         createDialog _dlg;

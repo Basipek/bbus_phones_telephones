@@ -201,6 +201,56 @@ switch (_op) do {
         true
     };
 
+    case "CHANGE_CELL_NUM": {
+        private _netId  = _a1;
+        private _oldNum = _a2;
+        private _newNum = _a3;
+        private _caller = _a4;
+        if (_netId == "" || {_oldNum == ""} || {_newNum == ""} || {_oldNum == _newNum}) exitWith {
+            if (!isNull _caller) then { ["Invalid number change.", 4] remoteExecCall ["BBUS_PHONES_fnc_showHint", _caller]; };
+            false
+        };
+        if !(_netId in BBUS_PHONES_cellDatabases) exitWith { false };
+        private _db = BBUS_PHONES_cellDatabases get _netId;
+        private _entry = _db getOrDefault [_oldNum, []];
+        if (_entry isEqualTo []) exitWith {
+            if (!isNull _caller) then { [format ["Device '%1' not found.", _oldNum], 4] remoteExecCall ["BBUS_PHONES_fnc_showHint", _caller]; };
+            false
+        };
+        if (_newNum in _db) exitWith {
+            if (!isNull _caller) then { [format ["Number '%1' is already in use.", _newNum], 4] remoteExecCall ["BBUS_PHONES_fnc_showHint", _caller]; };
+            false
+        };
+        // Cleanly remove old assignment before assigning the new one
+        _db deleteAt _oldNum;
+        _db set [_newNum, _entry];
+        _entry params ["_magId", "_ownerObj"];
+        private _phoneObj = if (count _entry > 8) then { _entry # 8 } else { objNull };
+
+        if (_magId find "modem_" == 0) then {
+            if (!isNull _ownerObj) then { _ownerObj setVariable ["BBUS_PHONES_modemCellNum", _newNum, true]; };
+            if (!isNull _phoneObj && {_phoneObj isKindOf "bbus_phones_pbx_unit"}) then {
+                _phoneObj setVariable ["BBUS_PHONES_pbxCellNum", _newNum, true];
+                _phoneObj setVariable ["BBUS_PHONES_edenDid", _newNum, true];
+            };
+        } else {
+            if (_magId find "payobj_" == 0) then {
+                if (!isNull _phoneObj) then { _phoneObj setVariable ["BBUS_PHONES_payphoneNum", _newNum, true]; };
+            } else {
+                private _meta = [_magId] call _ensureMeta;
+                _meta set [1, _newNum];
+                if (!isNull _ownerObj) then {
+                    ["REGISTERED_NUM", _ownerObj, _netId, format ["%1|%2", _magId, _newNum], 0, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _ownerObj];
+                };
+            };
+        };
+        if (!isNull _caller) then {
+            [format ["Changed %1 -> %2", _oldNum, _newNum], 4] remoteExecCall ["BBUS_PHONES_fnc_showHint", _caller];
+            ["VIEW_DEVICES", _netId, _caller] call BBUS_PHONES_fnc_dbPhones;
+        };
+        true
+    };
+
     case "REGISTER_SAT": {
         private _satId    = _a1;
         private _obj      = _a2;
@@ -248,8 +298,19 @@ switch (_op) do {
         private _db = BBUS_PHONES_cellDatabases get _netId;
         private _mKey = format ["modem_%1", netId _modem];
         private _oldNum = _modem getVariable ["BBUS_PHONES_modemCellNum", ""];
+        private _edenDid = _pbx getVariable ["BBUS_PHONES_edenDid", ""];
+        private _pbxCurDid = _pbx getVariable ["BBUS_PHONES_pbxCellNum", ""];
+        if (_pbxCurDid == "NONE") then { _pbxCurDid = ""; };
         if (_allow) then {
-            private _num = if (_oldNum != "") then { _oldNum } else { format ["%1", 50000 + floor random 49999] };
+            private _num = if (_edenDid != "") then {
+                _edenDid
+            } else {
+                if (_pbxCurDid != "") then {
+                    _pbxCurDid
+                } else {
+                    if (_oldNum != "") then { _oldNum } else { format ["%1", 50000 + floor random 49999] }
+                }
+            };
             _db deleteAt _mKey;
             _db set [_num, [_mKey, _modem, 2, "IDLE", "", "", false, false, _pbx]];
             _modem setVariable ["BBUS_PHONES_modemCellNum", _num, true];
@@ -393,7 +454,7 @@ switch (_op) do {
     };
 
     case "LOG_CDR": {
-        BBUS_PHONES_cdrLog pushBack [time, _a1, _a2, _a3, _a4, _a5, "UNANSWERED"];
+        BBUS_PHONES_cdrLog pushBack [time, _a1, _a2, _a3, _a4, _a5, "UNANSWERED", 0, 0];
         if (count BBUS_PHONES_cdrLog > 50) then { BBUS_PHONES_cdrLog deleteAt 0; };
         publicVariable "BBUS_PHONES_cdrLog";
         true
@@ -405,7 +466,17 @@ switch (_op) do {
         if (_cid != "") then {
             {
                 if (count _x > 5 && {(_x # 5) == _cid}) exitWith {
-                    _x set [6, _newSt];
+                    if (_newSt == "DURATION") then {
+                        private _ansAt = if (count _x > 7) then { _x # 7 } else { 0 };
+                        if (_ansAt > 0) then {
+                            _x set [8, round ((time - _ansAt) max 0)];
+                        };
+                    } else {
+                        _x set [6, _newSt];
+                        if (_newSt == "ACCEPTED") then {
+                            if (count _x < 8) then { _x pushBack time; } else { _x set [7, time]; };
+                        };
+                    };
                 };
             } forEach BBUS_PHONES_cdrLog;
             publicVariable "BBUS_PHONES_cdrLog";

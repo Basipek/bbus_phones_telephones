@@ -78,7 +78,18 @@ class BBUS_PHONES_Devices_Dialog {
     class controls {
         class DevList : RscListBox {
             idc = 9852;
-            x = 0.24; y = 0.19; w = 0.52; h = 0.60;
+            x = 0.24; y = 0.19; w = 0.52; h = 0.54;
+            onLBSelChanged = "ctrlSetText [9853, lbData [9852, _this # 1]];";
+        };
+        class NewNumEdit : RscEdit {
+            idc = 9853; text = "";
+            tooltip = "New phone number for selected device";
+            x = 0.24; y = 0.742; w = 0.31; h = 0.045;
+        };
+        class ChangeNumBtn : BBUS_PHONES_ButtonLight {
+            idc = 9854; text = "CHANGE NUM";
+            x = 0.56; y = 0.742; w = 0.20; h = 0.045;
+            action = "private _idx = lbCurSel 9852; if (_idx >= 0) then { private _oldN = lbData [9852, _idx]; private _newN = ctrlText 9853; private _nid = uiNamespace getVariable ['BBUS_PHONES_activeDevicesNetId', '']; if (_oldN != '' && {_newN != ''} && {_nid != ''}) then { ['CHANGE_CELL_NUM', _nid, _oldN, _newN, player] remoteExecCall ['BBUS_PHONES_fnc_dbPhones', 2]; }; };";
         };
         class CloseBtn : BBUS_PHONES_ButtonLight {
             idc = -1; text = "CLOSE";
