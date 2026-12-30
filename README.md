@@ -24,13 +24,13 @@ An Arma 3 telecommunications & electronic warfare mod built on **CBA_A3**, **ACE
 ## Key Features
 
 - **Uses TFAR**: Creates mock radios each time you connect to a call, and puts a radio on the ground if you turn on speakerphone.
-- **Satellite Phones**: Satellite phone items and objects use *Sat Relays* to reach a target ID, and can change own target ID freely.
-- **Cellular Infrastructure**: Cellphones, Modems and Payphones register to a *Cell Centre* to acquire a number and/or internet access. *Cell Towers* must connect devices to the centre. A centre can have its network ID changed to isolate systems.
-- **Simple Private Branch Exchange**: Simple/Broken PBX desk phones with *Transfer*, *Register*, *Direct IP Calling* and *DID*. The desk phones connect to modems, routers or directly to PBX servers in order to register to an extension. PBX Servers can connect to **5G Modem**s to receive a DID number for Cell devices to reach, for now it just rings PBX extension 's'.
+- **Satellite Phones**: Satellite phone items and objects use **Sat Relays** to reach a target ID, and can change own target ID freely.
+- **Cellular Infrastructure**: Cellphones, Modems and Payphones register to a **Cell Centre** to acquire a number and/or internet access. **Cell Towers** must connect devices to the centre. A centre can have its network ID changed to isolate systems.
+- **Simple Private Branch Exchange**: Simple/Broken PBX desk phones with **Transfer**, **Register**, **Direct IP Calling** and **DID**. The desk phones connect to modems, routers or directly to PBX servers in order to register to an extension. PBX Servers can connect to **5G Modem**s to receive a DID number for Cell devices to reach, for now it just rings PBX extension 's'.
 - **Tiered Items**: Phones and Jammers are written in tiers with increasing quality. While Jammers get increased max-range, phones get encryption, longer SMS and better UI.
-- **Eden Attributes**: Most if not all configurations - such as *On/Off*, *Network ID*, *Cell Range*, *PBX ID* - can be set in the Eden editor using object attributes to allow mission-makers a lot more versatility.
+- **Eden Attributes**: Most if not all configurations - such as **On/Off**, **Network ID**, **Cell Range**, **PBX ID** - can be set in the Eden editor using object attributes to allow mission-makers a lot more freedom.
 - **ACE Actions**: Apart from a few exceptions, all objects and items use the ACE Interaction system to configure, use and hack systems.
-- **Electronic Warfare**: Each domain has its own *Listener* and *Jammer*, allowing you to triangulate, tap or jam communications. As well as wiretap and tap listener objects that allow close-range espionage on specific network objects or phones directly.
+- **Electronic Warfare**: Each domain has its own **Listener** and **Jammer**, allowing you to triangulate, tap or jam communications. As well as wiretap and tap listener objects that allow close-range espionage on specific network objects or phones directly.
 
 ---
 
@@ -168,7 +168,7 @@ BBUS_PHONES_recentSmsLog  // Array of recent intercepted SMS (last 20)
 - `bbus_phones_sat_t2` — Satellite Phone T2
 - `bbus_phones_sat_t3` — Satellite Phone T3
 - `bbus_phones_sat_t4` — Constellation-9 (Satellite Phone T4)
-- `bbus_phones_sat_packable` — Packable CoSat-P Terminal
+- `bbus_phones_sat_packable` — Packable CoSat-P Satellite Phone
 - `bbus_phones_ew_tap` — Wiretap Bug
 - `bbus_phones_ew_tap_receiver` — Tap Receiver
 
