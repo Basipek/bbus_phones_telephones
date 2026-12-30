@@ -11,6 +11,30 @@ private _ensureMeta = {
     _m
 };
 
+private _isMagIdInScene = {
+    params ["_checkId"];
+    private _idNum = parseNumber _checkId;
+    if (_idNum <= 0) exitWith { false };
+    private _found = false;
+    {
+        if (alive _x) then {
+            {
+                if ((_x # 1) == _idNum && {(_x # 0) find "bbus_phones_" == 0}) exitWith { _found = true; };
+            } forEach (magazinesAmmoFull _x);
+        };
+        if (_found) exitWith {};
+    } forEach allUnits;
+    if (!_found) then {
+        {
+            {
+                if ((_x # 1) == _idNum && {(_x # 0) find "bbus_phones_" == 0}) exitWith { _found = true; };
+            } forEach (magazinesAmmoCargo _x);
+            if (_found) exitWith {};
+        } forEach (allMissionObjects "WeaponHolder" + allMissionObjects "WeaponHolderSimulated" + vehicles);
+    };
+    _found
+};
+
 switch (_op) do {
     case "SET_RINGTONE": {
         if (isNil "BBUS_PHONES_ringtoneMap") then { BBUS_PHONES_ringtoneMap = createHashMap; };
@@ -21,16 +45,15 @@ switch (_op) do {
         private _obj   = _a1;
         private _cls   = _a2;
         private _oldId = _a3;
-        private _forcedId = if (_a4 isEqualType 0) then { _a4 } else { if (_a4 isEqualType "" && {_a4 != ""}) then { parseNumber _a4 } else { 0 } };
         if (isNull _obj || {_cls == ""}) exitWith { "" };
         if (isNil "BBUS_PHONES_nextItemId") then { BBUS_PHONES_nextItemId = 1; };
-        private _newId = if (_forcedId >= 1 && {_forcedId <= 998}) then {
-            round _forcedId
-        } else {
-            private _n = BBUS_PHONES_nextItemId;
+        private _newId = 0;
+        for "_tries" from 1 to 998 do {
+            private _cand = BBUS_PHONES_nextItemId;
             BBUS_PHONES_nextItemId = if (BBUS_PHONES_nextItemId >= 998) then { 1 } else { BBUS_PHONES_nextItemId + 1 };
-            _n
+            if !([str _cand] call _isMagIdInScene) exitWith { _newId = _cand; };
         };
+        if (_newId <= 0) then { _newId = 1; };
         private _newIdStr = str _newId;
         [_newIdStr] call _ensureMeta;
         ["SET_MAG_ID", _obj, _cls, format ["%1|%2", _oldId, _newIdStr], 0, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _obj];
@@ -375,6 +398,7 @@ switch (_op) do {
         _phoneObj setVariable ["BBUS_PHONES_pbxId", _pbxId, true];
         _phoneObj setVariable ["BBUS_PHONES_pbxExt", _ext, true];
         _phoneObj setVariable ["BBUS_PHONES_sipStatus", "REGISTERED", true];
+        ["BBUS_PHONES_DeviceConnected", [_phoneObj, "PBX", _pbxId, _ext]] call CBA_fnc_globalEvent;
         [_phoneObj] call BBUS_PHONES_fnc_setDeviceScreen;
         if (!isNull _owner) then {
             ["PBX_STATUS", _owner, _pbxId, format ["%1|REGISTERED", _key], 0, _ext] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _owner];
@@ -406,6 +430,7 @@ switch (_op) do {
         };
         if (!isNull _phoneObj) then {
             _phoneObj setVariable ["BBUS_PHONES_sipStatus", "NO INTERNET ACCESS", true];
+            ["BBUS_PHONES_DeviceDisconnected", [_phoneObj, "PBX", _pbxId, _ext]] call CBA_fnc_globalEvent;
             [_phoneObj] call BBUS_PHONES_fnc_setDeviceScreen;
         };
         true

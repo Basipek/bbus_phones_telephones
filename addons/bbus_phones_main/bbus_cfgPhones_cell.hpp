@@ -27,6 +27,17 @@ class bbus_phones_cell_t4 : bbus_phones_phone_mag_base {
     model = "\a3\structures_f\items\electronics\mobilephone_smart_f.p3d";
     bbus_phones_category = "cell"; bbus_phones_brand = "Tekniko"; bbus_phones_tier = 4; bbus_phones_voiceQuality = "HD"; bbus_phones_hasSMS = 1; bbus_phones_hasSMTP = 1; bbus_phones_msgCharLimit = 1000; bbus_phones_encrypted = 1;
 };
+class bbus_phones_voip_t2 : bbus_phones_phone_mag_base {
+    scope = 2; displayName = "ChadNet T2 VoIP"; descriptionShort = "Wi-Fi VoIP PBX handset (50m). LQ-V + SMS (140 chars).";
+    picture = "\bbus_phones_main\images\cell_t2.paa";
+    bbus_phones_category = "pbx"; bbus_phones_brand = "ChadNet"; bbus_phones_tier = 2; bbus_phones_voiceQuality = "LQ"; bbus_phones_wifiCapable = 1; bbus_phones_wifiRange = 50; bbus_phones_hasSMS = 1; bbus_phones_hasSMTP = 0; bbus_phones_msgCharLimit = 140; bbus_phones_encrypted = 0;
+};
+class bbus_phones_voip_t4 : bbus_phones_phone_mag_base {
+    scope = 2; displayName = "Denwa T4 VoIP"; descriptionShort = "Wi-Fi VoIP PBX handset (50m). HD-V + SMTP (1000 chars). Encrypted.";
+    model = "\a3\structures_f\items\electronics\mobilephone_smart_f.p3d";
+    picture = "\bbus_phones_main\images\cell_t3.paa";
+    bbus_phones_category = "pbx"; bbus_phones_brand = "Denwa"; bbus_phones_tier = 4; bbus_phones_voiceQuality = "HD"; bbus_phones_wifiCapable = 1; bbus_phones_wifiRange = 50; bbus_phones_hasSMS = 1; bbus_phones_hasSMTP = 1; bbus_phones_msgCharLimit = 1000; bbus_phones_encrypted = 1;
+};
 #endif
 
 #ifdef BBUS_PHONES_INCLUDE_VEHICLES

@@ -224,6 +224,15 @@ switch (_cmd) do {
         if (_isAnalogue) then { call _autoRegisterAnalogue; };
 
         createDialog "BBUS_PHONES_SipPhone_Dialog";
+        private _itemCls = uiNamespace getVariable ["BBUS_PHONES_activeSipItemCls", ""];
+        if (_itemCls == "bbus_phones_voip_t2") then {
+            (findDisplay 9600 displayCtrl 9601) ctrlSetText "CHADNET T2 VoIP";
+            { (findDisplay 9600 displayCtrl _x) ctrlSetBackgroundColor [0.03, 0.03, 0.04, 0.98]; } forEach [9601];
+        };
+        if (_itemCls == "bbus_phones_voip_t4") then {
+            (findDisplay 9600 displayCtrl 9601) ctrlSetText "DENWA T4 VoIP";
+            { (findDisplay 9600 displayCtrl _x) ctrlSetBackgroundColor [0.32, 0.04, 0.05, 0.98]; } forEach [9601];
+        };
         playSound "click";
         ctrlSetText [9601, if (_isAnalogue) then { "ANALOGUE | T1" } else { format ["BBUS-SIP | T%1 (%2)", _tier, if (_wifiCap) then {"WI-FI"} else {"WIRED"}] }];
         ctrlShow [9603, !_isAnalogue];

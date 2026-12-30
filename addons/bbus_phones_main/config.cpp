@@ -29,10 +29,22 @@ class CfgPatches {
             "bbus_phones_fm_transmitter",
             "bbus_phones_fm_receiver",
             "bbus_phones_module_zeus_edit",
-            "bbus_phones_module_landline_link"
+            "bbus_phones_module_landline_link",
+            "bbus_phones_module_repair",
+            "bbus_phones_module_send_sms",
+            "bbus_phones_module_place_call",
+            "bbus_phones_module_answer_call",
+            "bbus_phones_module_answer_speaker",
+            "bbus_phones_module_turn_into_phone",
+            "bbus_phones_module_open_panel",
+            "bbus_phones_module_show_items",
+            "bbus_phones_module_clear_listener",
+            "bbus_phones_module_recharge_listener",
+            "bbus_phones_module_inject_listener"
         };
         magazines[] = {
             "bbus_phones_cell_t1", "bbus_phones_cell_t2", "bbus_phones_cell_t3", "bbus_phones_cell_t4",
+            "bbus_phones_voip_t2", "bbus_phones_voip_t4",
             "bbus_phones_sat_t1",  "bbus_phones_sat_t2",  "bbus_phones_sat_t3",  "bbus_phones_sat_t4",
             "bbus_phones_sat_packable",
             "bbus_phones_ew_tap",
@@ -84,6 +96,7 @@ class CfgEditorSubcategories {
 #include "ui\bbus_fm_ui.hpp"
 #include "ui\bbus_listener_ui.hpp"
 #include "ui\bbus_pbx_ui.hpp"
+#include "ui\bbus_zeus_ui.hpp"
 
 class Extended_PreInit_EventHandlers {
     class bbus_phones_main {
@@ -104,6 +117,21 @@ class CfgFunctions {
             file = "\bbus_phones_main\functions";
             class initServer {};
             class getPhoneMags {};
+            class initPhoneItem {};
+            class getPhoneState {};
+            class zeusModules {};
+            class addCustomPhoneAction {};
+            class moduleRepair {};
+            class moduleSendSms {};
+            class modulePlaceCall {};
+            class moduleAnswerCall {};
+            class moduleAnswerSpeaker {};
+            class moduleTurnIntoPhone {};
+            class moduleOpenPanel {};
+            class moduleShowItems {};
+            class moduleClearListener {};
+            class moduleRechargeListener {};
+            class moduleInjectListener {};
             class dbPhones {};
             class pathfind {};
             class pollCalls {};

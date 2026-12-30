@@ -148,8 +148,14 @@ private _toDrop = [];
             };
             if (!_dropReason && {!alive _m || {!(_m getVariable ["BBUS_PHONES_powerOn", true])}}) then { _dropReason = true; };
             if (!_dropReason && {!(_m isKindOf "bbus_phones_pbx_unit")}) then {
-                private _gw = ["GET_GATEWAY_MODEM", _p] call BBUS_PHONES_fnc_routerNet;
-                if (!isNull _gw && {!([_gw] call _modemHasInternet)}) then { _dropReason = true; };
+                private _pidChk = _p getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"];
+                private _lanPbxOk = count ((allMissionObjects "bbus_phones_pbx_unit") select {
+                    alive _x && {(_x getVariable ["BBUS_PHONES_powerOn", true])} && {(_x getVariable ["BBUS_PHONES_pbxId", "PBX-MAIN"]) == _pidChk} && {["SAME_LAN", _p, _x] call BBUS_PHONES_fnc_routerNet}
+                }) > 0;
+                if (!_lanPbxOk) then {
+                    private _gw = ["GET_GATEWAY_MODEM", _p] call BBUS_PHONES_fnc_routerNet;
+                    if (!isNull _gw && {!([_gw] call _modemHasInternet)}) then { _dropReason = true; };
+                };
             };
         };
         if (_dropReason) then {

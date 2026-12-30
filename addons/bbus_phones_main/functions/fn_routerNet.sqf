@@ -8,6 +8,8 @@
  *   ["RESOLVE_TARGET", _obj]             -> Resolved alive target object (Modem or PBX), or objNull
  *   ["GET_CHAIN_NODES", _startObj]       -> Array of resolved target (+ PBX's modem if applicable)
  *   ["GET_GATEWAY_MODEM", _startObj]     -> Alive Modem reachable via direct conn or router master/target
+ *   ["GET_LAN_ROOT", _startObj]          -> Root LAN propagator (Modem, PBX, or mastermost Router with no target)
+ *   ["SAME_LAN", _objA, _objB]           -> true if both devices share the same alive LAN root
  *   ["SET_TARGET", _router, _target]     -> Assigns direct target (clears master)
  *   ["SET_MASTER", _slave, _master]      -> Assigns parent router with cycle guard (clears target)
  *   ["START_CABLE", _router, _kind]      -> Client Draw3D cable drag (20m limit; _kind = "TARGET" | "MASTER")
@@ -62,6 +64,41 @@ private _wouldCycle = {
     _cycle
 };
 
+private _resolveLanRoot = {
+    params ["_start"];
+    if (isNull _start || {!alive _start}) exitWith { objNull };
+    private _visited = [];
+    private _curr = _start;
+    if !([_curr] call _isTargetClass || {_curr isKindOf "bbus_phones_router"}) then {
+        _curr = _curr getVariable ["BBUS_PHONES_connectedModem", objNull];
+    };
+    private _lastRouter = objNull;
+    private _root = objNull;
+    while {!isNull _curr && {alive _curr} && {!(_curr in _visited)}} do {
+        _visited pushBack _curr;
+        if ([_curr] call _isTargetClass) exitWith { _root = _curr; };
+        if (_curr isKindOf "bbus_phones_router") then {
+            _lastRouter = _curr;
+            private _tgt = _curr getVariable ["BBUS_PHONES_routerTarget", objNull];
+            if ([_tgt] call _isTargetClass) exitWith { _root = _tgt; };
+            private _mst = _curr getVariable ["BBUS_PHONES_routerMaster", objNull];
+            if (!isNull _mst && {alive _mst} && {_mst isKindOf "bbus_phones_router"}) then {
+                _curr = _mst;
+            } else {
+                // Check Eden-synced target directly on mastermost router
+                {
+                    if ([_x] call _isTargetClass) exitWith { _root = _x; };
+                } forEach (synchronizedObjects _curr);
+                _curr = objNull;
+            };
+        } else {
+            _curr = objNull;
+        };
+    };
+    if (isNull _root) then { _root = _lastRouter; };
+    _root
+};
+
 switch (_mode) do {
     case "RESOLVE_TARGET": {
         if (isNull _a || {!alive _a}) exitWith { objNull };
@@ -92,7 +129,22 @@ switch (_mode) do {
                 if (!isNull _rt) then { _res pushBackUnique _rt; };
             };
         } forEach (synchronizedObjects _a);
+        if (count _res == 0) then {
+            private _lr = [_a] call _resolveLanRoot;
+            if (!isNull _lr) then { _res pushBackUnique _lr; };
+        };
         _res
+    };
+
+    case "GET_LAN_ROOT": {
+        [_a] call _resolveLanRoot
+    };
+
+    case "SAME_LAN": {
+        if (isNull _a || {isNull _b} || {!alive _a} || {!alive _b}) exitWith { false };
+        private _ra = [_a] call _resolveLanRoot;
+        private _rb = [_b] call _resolveLanRoot;
+        (!isNull _ra && {!isNull _rb} && {_ra isEqualTo _rb})
     };
 
     case "GET_GATEWAY_MODEM": {

@@ -149,7 +149,7 @@ private _groundPos = {
     private _reconfig = [
         "BBUS_PHONES_ReconfigInfra", (if (_x == "bbus_phones_cell_datacentre") then {"Cell Centre - Reconfigure"} else {"PBX - Open Configuration"}), "",
         { if (_target isKindOf "bbus_phones_pbx_unit") then { ["OPEN", _target] call BBUS_PHONES_fnc_pbxUI; } else { ["OPEN", _target] call BBUS_PHONES_fnc_reconfigUI; }; },
-        { alive _target },
+        { alive _target && {!(_target getVariable ["BBUS_PHONES_locked", false]) || {!isNull getAssignedCuratorLogic player}} },
         {}, [], _groundPos, 15, [false, false, false, false, true]
     ] call ace_interact_menu_fnc_createAction;
 
@@ -545,6 +545,35 @@ private _putdownSatHs = [
     ] call ace_interact_menu_fnc_createAction;
     [_x, 0, ["ACE_MainActions"], _pTap] call ace_interact_menu_fnc_addActionToClass;
     [_x, 0, ["ACE_MainActions"], _pRemTap] call ace_interact_menu_fnc_addActionToClass;
+} forEach ["bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4", "bbus_phones_sat_deployed", "bbus_phones_landline_phone", "bbus_phones_payphone"];
+
+// ACE Repair for damaged world phones (ToolKit required: 10s untrained, 5s engineer, 2s adv engineer)
+{
+    private _repairAct = [
+        "BBUS_PHONES_RepairPhone", "Repair Device", "",
+        {
+            params ["_target", "_player"];
+            private _engLvl = _player getVariable ["ACE_isEngineer", if (_player getUnitTrait "engineer") then { 1 } else { 0 }];
+            private _dur = switch (_engLvl) do { case 2: { 2 }; case 1: { 5 }; default { 10 }; };
+            [
+                _dur, [_target, _player],
+                {
+                    params ["_args"];
+                    _args params ["_tgt", "_pl"];
+                    _tgt setVariable ["BBUS_PHONES_damaged", false, true];
+                    _tgt setDamage 0;
+                    [_tgt] call BBUS_PHONES_fnc_setDeviceScreen;
+                    ["BBUS_PHONES_DeviceRepaired", [_tgt, _pl]] call CBA_fnc_globalEvent;
+                    playSound "ComputerInit1";
+                    ["Device repaired.", 4] call BBUS_PHONES_fnc_showHint;
+                },
+                { ["Repair cancelled.", 3] call BBUS_PHONES_fnc_showHint; },
+                format ["Repairing device (%1s)...", _dur]
+            ] call ace_common_fnc_progressBar;
+        },
+        { alive _target && {_target getVariable ["BBUS_PHONES_damaged", false]} && {"ToolKit" in (items _player)} }
+    ] call ace_interact_menu_fnc_createAction;
+    [_x, 0, ["ACE_MainActions"], _repairAct] call ace_interact_menu_fnc_addActionToClass;
 } forEach ["bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4", "bbus_phones_sat_deployed", "bbus_phones_landline_phone", "bbus_phones_payphone"];
 
 // EW: SIGINT Listeners (Battery: 10 min drain when ON, 1.1x delta-time recharge when OFF)

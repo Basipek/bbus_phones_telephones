@@ -55,6 +55,17 @@ switch (_action) do {
         private _to = _db getOrDefault [_toId, []];
 
         // Intercell routing: "<Prefix>-<Number>" jumps to the Cell Centre matching Global Prefix
+        // Support MAC-<id> prefix for direct IP calls (including one-way Cell -> MAC)
+        if (_toId find "MAC-" == 0) then {
+            private _macRaw = _toId select [4];
+            if (_cat == "ip" || {_cat == "cell"}) then {
+                if (!isNil "BBUS_PHONES_ipRegistry" && {_macRaw in BBUS_PHONES_ipRegistry}) then {
+                    _toId = _macRaw;
+                    _toCat = "ip";
+                    _toNetId = "";
+                };
+            };
+        };
         private _dashIdx = _toId find "-";
         if (_to isEqualTo [] && {_dashIdx > 0} && {_cat == "cell" || {_cat == "pbx"}}) then {
             private _icPfx = _toId select [0, _dashIdx];
@@ -175,31 +186,39 @@ switch (_action) do {
         };
         if (_cat == "ip") then {
             private _toPhone = if (count _to > 8) then { _to # 8 } else { objNull };
-            private _ipBad = isNull _fPhoneObj || {!([_fPhoneObj] call _phoneHasInternet)};
+            private _sameLan = (!isNull _fPhoneObj && {!isNull _toPhone} && {["SAME_LAN", _fPhoneObj, _toPhone] call BBUS_PHONES_fnc_routerNet});
+            private _ipBad = isNull _fPhoneObj || {!_sameLan && {!([_fPhoneObj] call _phoneHasInternet)}};
             {
                 private _ph = _x;
                 if (!isNull _ph) then {
-                    private _gw = ["GET_GATEWAY_MODEM", _ph] call BBUS_PHONES_fnc_routerNet;
-                    if (isNull _gw || {!alive _gw} || {!(_gw getVariable ["BBUS_PHONES_powerOn", true])}) then {
-                        _ipBad = true;
-                    } else {
-                        _route pushBackUnique _gw;
-                        if (_gw isKindOf "bbus_phones_modem_vdsl") then {
-                            private _vp = _gw getVariable ["BBUS_PHONES_vdslProvider", objNull];
-                            if (isNull _vp || {!alive _vp} || {!(_vp getVariable ["BBUS_PHONES_powerOn", true])}) then {
-                                _ipBad = true;
-                            } else {
-                                _route pushBackUnique _vp;
+                    if (!_sameLan) then {
+                        private _gw = ["GET_GATEWAY_MODEM", _ph] call BBUS_PHONES_fnc_routerNet;
+                        if (isNull _gw || {!alive _gw} || {!(_gw getVariable ["BBUS_PHONES_powerOn", true])}) then {
+                            _ipBad = true;
+                        } else {
+                            _route pushBackUnique _gw;
+                            if (_gw isKindOf "bbus_phones_modem_vdsl") then {
+                                private _vp = _gw getVariable ["BBUS_PHONES_vdslProvider", objNull];
+                                if (isNull _vp || {!alive _vp} || {!(_vp getVariable ["BBUS_PHONES_powerOn", true])}) then {
+                                    _ipBad = true;
+                                } else {
+                                    _route pushBackUnique _vp;
+                                };
+                            };
+                            if (_gw isKindOf "bbus_phones_modem_5g") then {
+                                private _mNet = _gw getVariable ["BBUS_PHONES_netId", "5G-Netpek"];
+                                (["cell", _gw, objNull, _mNet] call BBUS_PHONES_fnc_pathfind) params ["_mOk"];
+                                if (!_mOk) then { _ipBad = true; };
                             };
                         };
-                        if (_gw isKindOf "bbus_phones_modem_5g") then {
-                            private _mNet = _gw getVariable ["BBUS_PHONES_netId", "5G-Netpek"];
-                            (["cell", _gw, objNull, _mNet] call BBUS_PHONES_fnc_pathfind) params ["_mOk"];
-                            if (!_mOk) then { _ipBad = true; };
-                        };
+                    } else {
+                        private _lr = ["GET_LAN_ROOT", _ph] call BBUS_PHONES_fnc_routerNet;
+                        if (!isNull _lr) then { _route pushBackUnique _lr; };
                     };
                     private _m = _ph getVariable ["BBUS_PHONES_connectedModem", objNull];
-                    if (!isNull _m && {alive _m}) then {
+                    if (isNull _m || {!alive _m} || {!(_m getVariable ["BBUS_PHONES_powerOn", true])}) then {
+                        _ipBad = true;
+                    } else {
                         _route pushBackUnique _m;
                         private _ct = _ph getVariable ["BBUS_PHONES_connType", ""];
                         if (_ct != "EDEN_VAR") then {
@@ -248,12 +267,15 @@ switch (_action) do {
                 ["NO_SIGNAL", _fObj, _toId, format ["%1|FAILED", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
             };
             private _toPhone = if (count _to > 8) then { _to # 8 } else { objNull };
-            // Block any MAC/UID call if caller or callee lacks live gateway Internet (even on a direct PBX link)
+            // Allow MAC/UID calls within the same LAN even without Internet; otherwise require live gateway Internet on both sides
             if (_isMacCall) then {
-                private _callerNet = (!isNull _fPhoneObj && {[_fPhoneObj] call _phoneHasInternet});
-                private _calleeNet = (!isNull _toPhone && {[_toPhone] call _phoneHasInternet});
-                if (!_callerNet || {!_calleeNet}) exitWith {
-                    ["NO_SIGNAL", _fObj, _toId, format ["%1|NO INTERNET", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
+                private _sameLanPbx = (!isNull _fPhoneObj && {!isNull _toPhone} && {["SAME_LAN", _fPhoneObj, _toPhone] call BBUS_PHONES_fnc_routerNet});
+                if (!_sameLanPbx) then {
+                    private _callerNet = (!isNull _fPhoneObj && {[_fPhoneObj] call _phoneHasInternet});
+                    private _calleeNet = (!isNull _toPhone && {[_toPhone] call _phoneHasInternet});
+                    if (!_callerNet || {!_calleeNet}) exitWith {
+                        ["NO_SIGNAL", _fObj, _toId, format ["%1|NO INTERNET", _fMag], 1, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _fObj];
+                    };
                 };
             };
             // Challenge live registration & modem state on both endpoints (never blindly trust cached status)
@@ -301,6 +323,7 @@ switch (_action) do {
         BBUS_PHONES_activeCalls set [_callId, [_fromId, _toKey, _freq, _q, "RINGING", _cat, _netId, _route, diag_tickTime, _toCat, _toNetId, _calleeDisplay]];
         publicVariable "BBUS_PHONES_activeCalls";
         ["LOG_CDR", _callerDisplay, _toId, _cat, _route, _callId] call BBUS_PHONES_fnc_dbPhones;
+        ["BBUS_PHONES_CallStarted", [_callId, _callerDisplay, _toId, _cat, _toCat, _route]] call CBA_fnc_globalEvent;
 
         private _toPhoneObj = if (count _to > 8) then { _to # 8 } else { objNull };
         if (!isNull _fPhoneObj) then { _route pushBackUnique _fPhoneObj; };
@@ -401,6 +424,7 @@ switch (_action) do {
         if (isNil "BBUS_PHONES_callAnswerTs") then { BBUS_PHONES_callAnswerTs = createHashMap; };
         BBUS_PHONES_callAnswerTs set [_fCallId, time];
         ["UPDATE_CDR", _fCallId, "ACCEPTED"] call BBUS_PHONES_fnc_dbPhones;
+        ["BBUS_PHONES_CallAnswered", [_fCallId, _callerId, _calleeId, _fCat, _tCat]] call CBA_fnc_globalEvent;
 
         private _fDb = switch (_fCat) do { case "cell": { BBUS_PHONES_cellDatabases getOrDefault [_fNid, createHashMap] }; case "sat": { BBUS_PHONES_satRegistry }; case "pbx": { BBUS_PHONES_pbxDatabases getOrDefault [_fNid, createHashMap] }; case "ip": { BBUS_PHONES_ipRegistry }; default { _db }; };
         private _tDb = switch (_tCat) do { case "cell": { BBUS_PHONES_cellDatabases getOrDefault [_tNid, createHashMap] }; case "sat": { BBUS_PHONES_satRegistry }; case "pbx": { BBUS_PHONES_pbxDatabases getOrDefault [_tNid, createHashMap] }; case "ip": { BBUS_PHONES_ipRegistry }; default { _db }; };
@@ -619,6 +643,7 @@ switch (_action) do {
         } forEach [[_fDb, _callerId], [_tDb, _calleeId]];
 
         ["FREE_FREQ", _freq] call BBUS_PHONES_fnc_dbPhones;
+        ["BBUS_PHONES_CallEnded", [_cid, _callerId, _calleeId, _fCat, _tCat, _action]] call CBA_fnc_globalEvent;
         BBUS_PHONES_activeCalls deleteAt _cid;
         publicVariable "BBUS_PHONES_activeCalls";
     };
@@ -1018,6 +1043,7 @@ switch (_action) do {
         private _type = if (_fTier >= 4) then { "SMTP" } else { "SMS" };
         ["STORE_MSG", _fMag, _toId, _text, _type, "OUT"] call BBUS_PHONES_fnc_dbPhones;
         ["STORE_MSG", _to # 0, _callerDisplay, _text, _type, "IN"] call BBUS_PHONES_fnc_dbPhones;
+        ["BBUS_PHONES_MsgSent", [_callerDisplay, _toId, _text, _type, _cat]] call CBA_fnc_globalEvent;
         private _msgPhoneObj = if (count _to > 8) then { _to # 8 } else { objNull };
         if (!isNull _msgPhoneObj && {(_to # 0) find "pbxobj_" == 0}) then {
             ["MSG_RX", _msgPhoneObj, _callerDisplay, format ["%1|%2", _to # 0, _text], 0, _type] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", 0];

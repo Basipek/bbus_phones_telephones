@@ -9,7 +9,7 @@ class BBUS_PHONES_Reconfig_Dialog {
     class controlsBackground {
         class Bg : RscText {
             idc = -1;
-            x = 0.38; y = 0.24; w = 0.24; h = 0.52;
+            x = 0.38; y = 0.22; w = 0.24; h = 0.58;
             colorBackground[] = {0.08, 0.09, 0.10, 0.94};
         };
         class Title : RscText {
@@ -73,16 +73,25 @@ class BBUS_PHONES_Reconfig_Dialog {
             tooltip = "Custom CfgSounds classname (used when Ringtone is set to CUSTOM)";
             x = 0.39; y = 0.620; w = 0.22; h = 0.042;
         };
+        class LockChk : RscCheckBox {
+            idc = 9212;
+            x = 0.39; y = 0.670; w = 0.03; h = 0.035;
+        };
+        class LockLbl : RscText {
+            idc = 9213;
+            text = "LOCKED (READ-ONLY)";
+            x = 0.425; y = 0.670; w = 0.18; h = 0.035;
+        };
         class ApplyBtn : BBUS_PHONES_ButtonLight {
             idc = -1;
             text = "APPLY";
-            x = 0.39; y = 0.688; w = 0.105; h = 0.045;
-            action = "['APPLY', ctrlText 9202, ctrlText 9204, cbChecked (findDisplay 9200 displayCtrl 9205), cbChecked (findDisplay 9200 displayCtrl 9207), lbCurSel 9210, ctrlText 9211] call BBUS_PHONES_fnc_reconfigUI;";
+            x = 0.39; y = 0.720; w = 0.105; h = 0.045;
+            action = "['APPLY', ctrlText 9202, ctrlText 9204, cbChecked (findDisplay 9200 displayCtrl 9205), cbChecked (findDisplay 9200 displayCtrl 9207), lbCurSel 9210, ctrlText 9211, cbChecked (findDisplay 9200 displayCtrl 9212)] call BBUS_PHONES_fnc_reconfigUI;";
         };
         class CancelBtn : BBUS_PHONES_ButtonLight {
             idc = -1;
             text = "CANCEL";
-            x = 0.505; y = 0.688; w = 0.105; h = 0.045;
+            x = 0.505; y = 0.720; w = 0.105; h = 0.045;
             action = "closeDialog 0;";
         };
     };

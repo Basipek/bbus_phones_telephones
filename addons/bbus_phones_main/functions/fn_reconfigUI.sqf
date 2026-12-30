@@ -1,5 +1,5 @@
 // UI handler for reconfiguring Cell Centres, Cell Towers, Payphones, Satellite Relays, Deployed Satphones, PBX, PBX Phones & Jammers.
-params ["_cmd", ["_arg", ""], ["_rangeArg", "0"], ["_powerArg", true], ["_tapArg", false], ["_ringIdx", 0], ["_ringCustom", ""]];
+params ["_cmd", ["_arg", ""], ["_rangeArg", "0"], ["_powerArg", true], ["_tapArg", false], ["_ringIdx", 0], ["_ringCustom", ""], ["_lockArg", false]];
 
 private _digitsOnly = {
     params ["_str"];
@@ -41,6 +41,9 @@ if (_cmd == "OPEN") exitWith {
     ctrlShow [9205, _isInfra];
     ctrlShow [9206, _isInfra];
     ctrlShow [9207, _isZeusOpen && {_isTappable}];
+    ctrlShow [9212, _isZeusOpen];
+    ctrlShow [9213, _isZeusOpen];
+    if (_isZeusOpen) then { (findDisplay 9200 displayCtrl 9212) cbSetChecked (_obj getVariable ["BBUS_PHONES_locked", false]); };
     ctrlShow [9208, _isZeusOpen && {_isTappable}];
     if (_isInfra)    then { (findDisplay 9200 displayCtrl 9205) cbSetChecked (_obj getVariable ["BBUS_PHONES_powerOn", !_isJammer]); };
     if (_isZeusOpen && {_isTappable}) then { (findDisplay 9200 displayCtrl 9207) cbSetChecked (_obj getVariable ["BBUS_PHONES_tapped", false]); };
@@ -152,7 +155,13 @@ if (_cmd == "APPLY") exitWith {
     private _isTappable = (!isNull _obj && {(typeOf _obj) in _tappableClasses});
 
     if (_isVdslProv) exitWith {
+        private _prevPwr = _obj getVariable ["BBUS_PHONES_powerOn", true];
         _obj setVariable ["BBUS_PHONES_powerOn", _powerArg, true];
+        if (_prevPwr isNotEqualTo _powerArg) then { ["BBUS_PHONES_PowerChanged", [_obj, _powerArg]] call CBA_fnc_globalEvent; };
+        if (!isNull getAssignedCuratorLogic player) then {
+            _obj setVariable ["BBUS_PHONES_locked", _lockArg, true];
+        };
+        ["BBUS_PHONES_DeviceReconfigured", [_obj, "RECONFIG", _arg]] call CBA_fnc_globalEvent;
         playSound (if (_powerArg) then { "ComputerInit1" } else { "kestrel4500_exit_button_click" });
         hintSilent format ["VDSL Provider powered %1", if (_powerArg) then {"ON"} else {"OFF"}];
         closeDialog 0;
