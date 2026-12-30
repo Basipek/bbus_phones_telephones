@@ -25,6 +25,7 @@ Also sorry for using AI for code .(
 
 ## Key Features
 
+- **Magazines as Items**: Using ammo count to track item ID for cell phones allows following calls and settings across inventories.
 - **Uses TFAR**: Creates mock radios each time you connect to a call, and puts a radio on the ground if you turn on speakerphone.
 - **Satellite Phones**: Satellite phone items and objects use **Sat Relays** to reach a target ID, and can change own target ID freely.
 - **Cellular Infrastructure**: Cellphones, Modems and Payphones register to a **Cell Centre** to acquire a number and/or internet access. **Cell Towers** must connect devices to the centre. A centre can have its network ID changed to isolate systems.
