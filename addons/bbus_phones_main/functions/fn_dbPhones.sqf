@@ -50,6 +50,129 @@ switch (_op) do {
         if (_a1 != "" && {_a2 != ""}) then { BBUS_PHONES_ringtoneMap set [_a1, _a2]; };
         true
     };
+    case "INIT_PHONE_ITEM": {
+        private _container = if (_a1 isEqualType objNull) then { _a1 } else { objNull };
+        private _class     = if (_a2 isEqualType "") then { _a2 } else { "" };
+        private _magIdIn   = _a3;
+        private _opts      = if (_a4 isEqualType []) then { _a4 } else { [] };
+
+        private _idNum = if (_magIdIn isEqualType 0) then { round _magIdIn } else { round (parseNumber _magIdIn) };
+        if (_idNum < 1 || {_idNum > 998}) then {
+            if (isNil "BBUS_PHONES_nextItemId") then { BBUS_PHONES_nextItemId = 1; };
+            private _usedIds = call _collectUsedMagIds;
+            for "_tries" from 1 to 998 do {
+                private _cand = BBUS_PHONES_nextItemId;
+                BBUS_PHONES_nextItemId = if (BBUS_PHONES_nextItemId >= 998) then { 1 } else { BBUS_PHONES_nextItemId + 1 };
+                if !((str _cand) in _usedIds) exitWith { _idNum = _cand; };
+            };
+            if (_idNum < 1 || {_idNum > 998}) then { _idNum = 1; };
+        };
+        private _idStr = str _idNum;
+
+        private _meta = [_idStr] call _ensureMeta;
+        private _oldNetId = _meta # 0;
+        private _oldNum   = _meta # 1;
+        private _oldSatId = _meta # 6;
+
+        private _netId = _oldNetId;
+        private _num   = _oldNum;
+        private _satId = _oldSatId;
+        private _tier  = if (_class != "") then { getNumber (configFile >> "CfgMagazines" >> _class >> "bbus_phones_tier") } else { 1 };
+        if (_tier <= 0) then { _tier = 1; };
+
+        {
+            _x params [["_k", ""], ["_v", ""]];
+            switch (toLower _k) do {
+                case "netid": { if (_v != "") then { _meta set [0, _v]; _netId = _v; }; };
+                case "number": { _meta set [1, str _v]; _num = str _v; };
+                case "dnd": { _meta set [2, _v isEqualTo true]; };
+                case "vibrate": { _meta set [3, _v isEqualTo true]; };
+                case "contacts": {
+                    private _cm = _meta # 4;
+                    { _cm set [_x # 0, _x # 1]; } forEach _v;
+                };
+                case "messages": {
+                    private _ms = _meta # 5;
+                    { _ms pushBack _x; } forEach _v;
+                    while {count _ms > 50} do { _ms deleteAt 0; };
+                };
+                case "satid": { _meta set [6, str _v]; _satId = str _v; };
+                case "ringtone": {
+                    if (_v != "") then {
+                        if (isNil "BBUS_PHONES_ringtoneMap") then { BBUS_PHONES_ringtoneMap = createHashMap; };
+                        BBUS_PHONES_ringtoneMap set [_idStr, str _v];
+                    };
+                };
+            };
+        } forEach _opts;
+
+        // Preserve existing owner/state when reconfiguring an existing _magId with objNull container
+        private _prevOwner = if (!isNull _container) then { _container } else { objNull };
+        private _prevState = "IDLE";
+        private _prevFreq  = "";
+        private _prevCall  = "";
+        private _prevPhone = objNull;
+
+        if (_num != "") then {
+            if (isNil "BBUS_PHONES_cellDatabases") then { BBUS_PHONES_cellDatabases = createHashMap; };
+            private _oldDb = BBUS_PHONES_cellDatabases getOrDefault [_oldNetId, createHashMap];
+            if (_oldNum != "" && {_oldNum in _oldDb}) then {
+                private _oldSlot = _oldDb get _oldNum;
+                if ((_oldSlot # 0) == _idStr) then {
+                    if (isNull _prevOwner) then { _prevOwner = _oldSlot # 1; };
+                    _prevState = _oldSlot # 3;
+                    _prevFreq  = _oldSlot # 4;
+                    _prevCall  = _oldSlot # 5;
+                    if (count _oldSlot > 8) then { _prevPhone = _oldSlot # 8; };
+                    if (_oldNum != _num || {_oldNetId != _netId}) then {
+                        _oldDb deleteAt _oldNum;
+                    };
+                };
+            };
+            if !(_netId in BBUS_PHONES_cellDatabases) then { BBUS_PHONES_cellDatabases set [_netId, createHashMap]; };
+            private _db = BBUS_PHONES_cellDatabases get _netId;
+            private _cur = _db getOrDefault [_num, []];
+            if (_cur isEqualTo [] || {(_cur # 0) == _idStr}) then {
+                _db set [_num, [_idStr, _prevOwner, _tier, _prevState, _prevFreq, _prevCall, _meta # 2, _meta # 3, _prevPhone]];
+                if (!isNull _prevOwner && {isPlayer _prevOwner}) then {
+                    ["REGISTERED_NUM", _prevOwner, _netId, format ["%1|%2", _idStr, _num], 0, ""] remoteExecCall ["BBUS_PHONES_fnc_clientAudio", _prevOwner];
+                };
+            };
+        };
+
+        if (_satId != "") then {
+            if (isNil "BBUS_PHONES_satRegistry") then { BBUS_PHONES_satRegistry = createHashMap; };
+            if (_oldSatId != "" && {_oldSatId in BBUS_PHONES_satRegistry}) then {
+                private _oldSat = BBUS_PHONES_satRegistry get _oldSatId;
+                if ((_oldSat # 0) == _idStr) then {
+                    if (isNull _prevOwner) then { _prevOwner = _oldSat # 1; };
+                    _prevState = _oldSat # 3;
+                    _prevFreq  = _oldSat # 4;
+                    _prevCall  = _oldSat # 5;
+                    if (count _oldSat > 8) then { _prevPhone = _oldSat # 8; };
+                    if (_oldSatId != _satId) then {
+                        BBUS_PHONES_satRegistry deleteAt _oldSatId;
+                    };
+                };
+            };
+            BBUS_PHONES_satRegistry set [_satId, [_idStr, _prevOwner, _tier, _prevState, _prevFreq, _prevCall, _meta # 2, _meta # 3, _prevPhone]];
+        };
+
+        if (!isNull _container && {_class != ""}) then {
+            if (_container isKindOf "CAManBase") then {
+                if (local _container) then {
+                    _container addMagazine [_class, _idNum];
+                } else {
+                    [_container, [_class, _idNum]] remoteExecCall ["addMagazine", _container];
+                };
+            } else {
+                _container addMagazineAmmoCargo [_class, 1, _idNum];
+            };
+        };
+
+        _idStr
+    };
+
     case "ASSIGN_ITEM_ID": {
         private _obj   = _a1;
         private _cls   = _a2;

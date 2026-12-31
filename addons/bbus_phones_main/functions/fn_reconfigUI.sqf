@@ -28,6 +28,17 @@ private _digitsOnly = {
 
 if (_cmd == "OPEN") exitWith {
     private _obj = _arg;
+    private _validCls = [
+        "bbus_phones_cell_tower", "bbus_phones_cell_datacentre", "bbus_phones_payphone",
+        "bbus_phones_sat_relay", "bbus_phones_sat_deployed",
+        "bbus_phones_modem_vdsl", "bbus_phones_vdsl_provider", "bbus_phones_modem_5g",
+        "bbus_phones_pbx_unit", "bbus_phones_router",
+        "bbus_phones_phone_analogue", "bbus_phones_phone_sip_t2", "bbus_phones_phone_sip_t3", "bbus_phones_phone_sip_t4",
+        "bbus_phones_landline_phone",
+        "bbus_phones_jammer_cell", "bbus_phones_jammer_sat", "bbus_phones_jammer_wifi"
+    ];
+    private _isValid = !isNull _obj && {((count (_validCls select { _obj isKindOf _x })) > 0) || {(_obj getVariable ["BBUS_PHONES_customPhoneCat", ""]) != ""}};
+    if (!_isValid) exitWith { ["Not a BBUS device or phonified object.", 4] call BBUS_PHONES_fnc_showHint; };
     uiNamespace setVariable ["BBUS_PHONES_reconfigTarget", _obj];
     createDialog "BBUS_PHONES_Reconfig_Dialog";
     playSound "click";

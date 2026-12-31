@@ -16,11 +16,18 @@ if (_cmd == "OPEN" && {typeName _arg == "OBJECT"}) then {
     _targetObj = _arg;
     uiNamespace setVariable ["BBUS_PHONES_activeSatObj", _targetObj];
 };
-if (_cmd == "OPEN" && {_inMagId != ""}) then {
-    uiNamespace setVariable ["BBUS_PHONES_activeSatMagId", _inMagId];
-    uiNamespace setVariable ["BBUS_PHONES_activeSatClass", _inClass];
-    if (_targetObj isKindOf "bbus_phones_sat_deployed") then {
-        BBUS_PHONES_phoneObjects set [_inMagId, _targetObj];
+if (_cmd == "OPEN") then {
+    if (_inMagId != "") then {
+        uiNamespace setVariable ["BBUS_PHONES_activeSatMagId", _inMagId];
+        uiNamespace setVariable ["BBUS_PHONES_activeSatClass", _inClass];
+        if (_targetObj isKindOf "bbus_phones_sat_deployed") then {
+            BBUS_PHONES_phoneObjects set [_inMagId, _targetObj];
+        };
+    } else {
+        private _wId = format ["satobj_%1", netId _targetObj];
+        uiNamespace setVariable ["BBUS_PHONES_activeSatMagId", _wId];
+        uiNamespace setVariable ["BBUS_PHONES_activeSatClass", "bbus_phones_sat_packable"];
+        BBUS_PHONES_phoneObjects set [_wId, _targetObj];
     };
 };
 
@@ -49,6 +56,8 @@ switch (_cmd) do {
         playSound "click";
         ctrlSetText [9501, format ["%1 | TIER %2", toUpper _brand, _tier]];
         ctrlSetText [9507, _satId];
+        private _isLockedSat = (_targetObj getVariable ["BBUS_PHONES_locked", false]) && {isNull getAssignedCuratorLogic player};
+        ctrlEnable [9507, !_isLockedSat];
         ctrlSetText [9502, BBUS_PHONES_statusCache getOrDefault [_magId, "IDLE"]];
         ctrlSetText [9503, BBUS_PHONES_satLastTargetCache getOrDefault [_magId, ""]];
         private _isConn = ((BBUS_PHONES_statusCache getOrDefault [_magId, "IDLE"]) find "CONNECTED" == 0);
@@ -76,6 +85,10 @@ switch (_cmd) do {
         } forEach _relays;
     };
     case "SET_ID": {
+        if ((_targetObj getVariable ["BBUS_PHONES_locked", false]) && {isNull getAssignedCuratorLogic player}) exitWith {
+            playSound "addItemFailed";
+            ctrlSetText [9502, "DEVICE LOCKED"];
+        };
         if (_arg == "") exitWith { ctrlSetText [9502, "INVALID SAT ID"]; };
         BBUS_PHONES_satIdCache set [_magId, _arg];
         _targetObj setVariable ["BBUS_PHONES_satId", _arg, true];

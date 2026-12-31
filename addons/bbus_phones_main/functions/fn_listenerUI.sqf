@@ -38,10 +38,10 @@ private _refresh = {
     ctrlSetText [9751, format ["%1  |  BAT: %2%% [%3]", _title, _batPct, if (_isOn) then {"ON"} else {"OFF"}]];
     ctrlSetText [9757, if (_isOn) then { "PWR: ON" } else { "PWR: OFF" }];
     if (!_isOn) exitWith {
-        lbAdd [9752, format ["(powered off — recharging | %1%%)", _batPct]];
+        lbAdd [9752, format ["Battery: %1%%", _batPct]];
         uiNamespace setVariable ["BBUS_PHONES_listenerCallsList", []];
         ctrlEnable [9754, false];
-        ctrlSetText [9753, format ["POWERED OFF | BAT %1%%", _batPct, round _bat]];
+        ctrlSetText [9753, format ["Battery: %1%%", _batPct]];
     };
 
     // RF Listener cannot tune in — show bearing only

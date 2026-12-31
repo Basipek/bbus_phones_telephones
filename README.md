@@ -201,7 +201,7 @@ BBUS_PHONES_batteryTs   : Last battery update timestamp
 
 Phone Objects (Deployed Sat, PBX, Payphone...):
       BBUS_PHONES_locked     : bool - Read-only lock; hides ACE Reconfigure for non-Zeus players (Zeus can still edit/unlock).
-      BBUS_PHONES_damaged    : bool - set on Hit > 0.02 or Killed; makes phone inoperable and shows OFFLINE / DAMAGED
+      BBUS_PHONES_damaged    : bool - set on Hit > 0.001 or Killed; makes phone inoperable and shows OFFLINE / DAMAGED
 [PBX] BBUS_PHONES_autoAnswer : bool - PBX phones auto-answer incoming calls in 3s on speaker
 	  BBUS_PHONES_ringtone   : string - classname of sound to play as ringtone, from CfgSounds.
 [PBX Server] BBUS_PHONES_edenDid   \

@@ -595,7 +595,7 @@ private _putdownSatHs = [
             _target setVariable ["BBUS_PHONES_batteryTs", time, true];
             [_target] call BBUS_PHONES_fnc_setDeviceScreen;
             playSound "ComputerInit1";
-            [format ["Listener ON (Battery: %1%%)", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
+            [format ["Battery: %1%%", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
         },
         { alive _target && {!(_target getVariable ["BBUS_PHONES_powerOn", false])} }
     ] call ace_interact_menu_fnc_createAction;
@@ -607,7 +607,7 @@ private _putdownSatHs = [
             _target setVariable ["BBUS_PHONES_batteryTs", time, true];
             [_target] call BBUS_PHONES_fnc_setDeviceScreen;
             playSound "kestrel4500_exit_button_click";
-            [format ["Listener OFF — recharging (Battery: %1%%)", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
+            [format ["Battery: %1%%", round ((_bat / 600) * 100)], 4] call BBUS_PHONES_fnc_showHint;
         },
         { alive _target && {_target getVariable ["BBUS_PHONES_powerOn", false]} }
     ] call ace_interact_menu_fnc_createAction;
@@ -616,7 +616,7 @@ private _putdownSatHs = [
         {
             private _bat = [_target] call BBUS_PHONES_fnc_updateListenerBattery;
             private _pct = round ((_bat / 600) * 100);
-            private _st = if (_target getVariable ["BBUS_PHONES_powerOn", false]) then { "ON (draining)" } else { "OFF (recharging 1.1x)" };
+            private _st = if (_target getVariable ["BBUS_PHONES_powerOn", false]) then { "ON" } else { "OFF" };
             playSound "click";
             [format ["BATTERY: %1%% (%2s / 600s)
 Status: %3", _pct, round _bat, _st], 5] call BBUS_PHONES_fnc_showHint;
@@ -768,11 +768,15 @@ BBUS_PHONES_fnc_onPhoneDamaged = _onPhoneDamaged;
 {
     [_x, "init", {
         params ["_o"];
-        _o addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.02) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
+        _o allowDamage true;
+        _o addEventHandler ["HitPart", { (_this # 0) params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
+        _o addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.001) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
         _o addEventHandler ["Killed", { params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
     }, true, [], true] call CBA_fnc_addClassEventHandler;
     {
-        _x addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.02) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
+        _x allowDamage true;
+        _x addEventHandler ["HitPart", { (_this # 0) params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
+        _x addEventHandler ["Hit", { params ["_u", "", "_dmg"]; if (_dmg > 0.001) then { [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }; }];
         _x addEventHandler ["Killed", { params ["_u"]; [_u] call BBUS_PHONES_fnc_onPhoneDamaged; }];
     } forEach (allMissionObjects _x);
 } forEach [

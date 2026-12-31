@@ -62,7 +62,7 @@ if (hasInterface) then {
             params ["_unit", "_container", "_item"];
             if (isNull _container) exitWith {};
             private _cat = getText (configFile >> "CfgMagazines" >> _item >> "bbus_phones_category");
-            if (_cat != "cell" && {_cat != "sat"}) exitWith {};
+            if (_cat != "cell" && {_cat != "sat"} && {_cat != "pbx"}) exitWith {};
 
             private _activeFreq = _unit getVariable ["BBUS_PHONES_activeCallFreq", ""];
             if (_activeFreq != "") then {
@@ -105,10 +105,10 @@ if (hasInterface) then {
                 {
                     params ["_t", "_p", "_params"];
                     _params params ["_c", "_id", "_catg", "_ammoVal"];
-                    if (_catg == "sat") then {
-                        ["OPEN", player, _id, _c] call BBUS_PHONES_fnc_satUI;
-                    } else {
-                        ["OPEN", "", _id, _c] call BBUS_PHONES_fnc_cellUI;
+                    switch (_catg) do {
+                        case "sat": { ["OPEN", player, _id, _c] call BBUS_PHONES_fnc_satUI; };
+                        case "pbx": { ["OPEN", player, _id, _c] call BBUS_PHONES_fnc_sipUI; };
+                        default     { ["OPEN", "", _id, _c] call BBUS_PHONES_fnc_cellUI; };
                     };
                 },
                 { true },

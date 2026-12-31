@@ -12,13 +12,15 @@ params [["_unit", player], ["_filter", ""]];
 private _prefix = switch (_filter) do {
     case "cell": { "bbus_phones_cell_" };
     case "sat":  { "bbus_phones_sat_" };
+    case "pbx":  { "bbus_phones_voip_" };
+    case "voip": { "bbus_phones_voip_" };
     default      { "bbus_phones_" };
 };
 
 private _results = [];
 {
     _x params ["_cls", "_ammo"];
-    if (_cls find _prefix == 0 && {_cls find "bbus_phones_cell_" == 0 || {_cls find "bbus_phones_sat_" == 0}}) then {
+    if (_cls find _prefix == 0 && {_cls find "bbus_phones_cell_" == 0 || {_cls find "bbus_phones_sat_" == 0 || {_cls find "bbus_phones_voip_" == 0}}}) then {
         private _magId = if (_ammo >= 1 && {_ammo < 999}) then {
             str _ammo
         } else {
