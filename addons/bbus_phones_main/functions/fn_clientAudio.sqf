@@ -141,7 +141,7 @@ switch (_event) do {
             private _pObjAud = BBUS_PHONES_phoneObjects getOrDefault [_magId, objNull];
             private _isAnalogueAud = (!isNull _pObjAud && {(getNumber (configFile >> "CfgVehicles" >> typeOf _pObjAud >> "bbus_phones_isAnalogue")) == 1});
             if (!_isAnalogueAud) then {
-                playSound (if (_payload == "REGISTERED") then {"ComputerInit1"} else {"ComputerCriticalBeep"});
+                playSound (if (_payload == "REGISTERED") then {"ComputerInit1"} else {"addItemFailed"});
             };
             ctrlSetText [9620, format ["STATUS: %1", _payload]];
         };
@@ -251,7 +251,7 @@ switch (_event) do {
         }, 5, [_magId]] call CBA_fnc_addPerFrameHandler;
     };
     case "NOTICE": {
-        playSound "ComputerCriticalBeep";
+        playSound "addItemFailed";
         if ([_magId] call _isUsingPhone) then {
             [format ["[%1] %2", [_magId] call _phoneLabel, _payload], 4] call BBUS_PHONES_fnc_showHint;
         };
@@ -262,7 +262,7 @@ switch (_event) do {
         if ([_magId] call _isUsingPhone) then { [format ["[%1] Ping %2: %3", [_magId] call _phoneLabel, _peerId, _payload], 5] call BBUS_PHONES_fnc_showHint; };
     };
     case "BUSY": {
-        playSound "ComputerCriticalBeep";
+        playSound "addItemFailed";
         call _stopRing;
         BBUS_PHONES_statusCache set [_magId, format ["BUSY (%1)", _payload]];
         private _po = BBUS_PHONES_phoneObjects getOrDefault [_magId, objNull];
@@ -273,7 +273,7 @@ switch (_event) do {
         };
     };
     case "NO_SIGNAL": {
-        playSound "ComputerCriticalBeep";
+        playSound "addItemFailed";
         call _stopRing;
         BBUS_PHONES_statusCache set [_magId, format ["NO SIGNAL (%1)", _payload]];
         private _po = BBUS_PHONES_phoneObjects getOrDefault [_magId, objNull];
@@ -358,7 +358,7 @@ switch (_event) do {
     };
     case "ENDED";
     case "SIGNAL_LOST": {
-        playSound (if (_event == "SIGNAL_LOST") then {"ComputerCriticalBeep"} else {"kestrel4500_exit_button_click"});
+        playSound (if (_event == "SIGNAL_LOST") then {"addItemFailed"} else {"kestrel4500_exit_button_click"});
         call _stopRing;
         private _phoneObj = BBUS_PHONES_phoneObjects getOrDefault [_magId, objNull];
         if (!isNull _phoneObj) then {

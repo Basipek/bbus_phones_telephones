@@ -311,7 +311,7 @@ switch (_cmd) do {
             ctrlSetText [9632, _last];
             ["CALL_OR_SEND", _last] call BBUS_PHONES_fnc_sipUI;
         } else {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
         };
     };
     case "SOFT_ACTION": {
@@ -335,7 +335,7 @@ switch (_cmd) do {
             ["COMPLETE_XFER", "pbx", _ext, _pbxId, ""] remoteExecCall ["BBUS_PHONES_fnc_callRouter", 2];
         };
         if (_st find "CONNECTED" != 0 && {_st find "ON HOLD" != 0}) exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
         };
         private _curMode = uiNamespace getVariable ["BBUS_PHONES_xferMode", ""];
         if (_curMode == _arg1) exitWith {
@@ -375,7 +375,7 @@ switch (_cmd) do {
 
         if (_xm != "") exitWith {
             if (_target == "") exitWith {
-                playSound "ComputerCriticalBeep";
+                playSound "addItemFailed";
                 ctrlSetText [9649, "Type an extension first, then press SEND"];
             };
             uiNamespace setVariable ["BBUS_PHONES_xferMode", ""];
@@ -394,7 +394,7 @@ switch (_cmd) do {
         };
 
         if (_callIdSelf == "" || {_callCat == "pbx" && {_pbxId == ""}}) exitWith { ctrlSetText [9631, "REGISTER SIP FIRST"]; };
-        if (_target == "") exitWith { playSound "ComputerCriticalBeep"; };
+        if (_target == "") exitWith { playSound "addItemFailed"; };
         // On PBX phones, pressing CALL during an active call holds it and dials the new target
         if (_st find "CONNECTED" == 0) then {
             BBUS_PHONES_sipHoldCache set [_magId, true];
@@ -529,7 +529,7 @@ switch (_cmd) do {
         if (_connNoNet) then {
             _obj setVariable ["BBUS_PHONES_sipStatus", "NO INTERNET ACCESS", true];
             ctrlSetText [9620, "STATUS: NO INTERNET ACCESS"];
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
         } else {
             playSound "ComputerInit1";
         };
@@ -545,7 +545,7 @@ switch (_cmd) do {
         ctrlSetText [9624, _cleanExt];
         if (_cleanPbx == "" || {_cleanExt == ""}) exitWith {
             _obj setVariable ["BBUS_PHONES_sipStatus", "FAILED", true];
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9620, "STATUS: FAILED"];
         };
 
@@ -594,7 +594,7 @@ switch (_cmd) do {
         if (!_hasNet) exitWith {
             _obj setVariable ["BBUS_PHONES_sipStatus", "NO INTERNET ACCESS", true];
             [_obj] call BBUS_PHONES_fnc_setDeviceScreen;
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9620, "STATUS: NO INTERNET ACCESS"];
         };
 
@@ -755,7 +755,7 @@ switch (_cmd) do {
         playSound "kestrel4500_exit_button_click";
     };
     case "CONFERENCE": {
-        if (_arg1 == "") exitWith { playSound "ComputerCriticalBeep"; };
+        if (_arg1 == "") exitWith { playSound "addItemFailed"; };
         ["CONFERENCE", "pbx", _ext, _pbxId, _arg1] remoteExecCall ["BBUS_PHONES_fnc_callRouter", 2];
     };
 };

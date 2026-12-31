@@ -82,7 +82,7 @@ switch (_cmd) do {
     };
     case "DELETE": {
         private _msgs = BBUS_PHONES_msgCache getOrDefault [_magId, []];
-        if (_a1 < 0 || {_a1 >= count _msgs}) exitWith { playSound "ComputerCriticalBeep"; };
+        if (_a1 < 0 || {_a1 >= count _msgs}) exitWith { playSound "addItemFailed"; };
         _msgs deleteAt _a1;
         BBUS_PHONES_msgCache set [_magId, _msgs];
         playSound "kestrel4500_exit_button_click";
@@ -102,7 +102,7 @@ switch (_cmd) do {
     };
     case "SEND": {
         if (_tier < 2 || {_limit <= 0}) exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             hintSilent "This phone does not support messaging.";
         };
         private _txt = _a2 select [0, _limit];

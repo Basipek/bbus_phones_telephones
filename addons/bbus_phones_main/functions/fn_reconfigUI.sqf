@@ -218,7 +218,7 @@ if (_cmd == "APPLY") exitWith {
                         playSound "ComputerInit1";
                         hintSilent format ["Router Target set to: %1", _arg];
                     } else {
-                        playSound "ComputerCriticalBeep";
+                        playSound "addItemFailed";
                         hintSilent format ["Invalid target var: %1 (must be Modem/PBX)", _arg];
                     };
                 } else {
@@ -228,7 +228,7 @@ if (_cmd == "APPLY") exitWith {
                             playSound "ComputerInit1";
                             hintSilent format ["Router Master set to: %1", _rangeArg];
                         } else {
-                            playSound "ComputerCriticalBeep";
+                            playSound "addItemFailed";
                             hintSilent format ["Invalid master var: %1 (loop or not router)", _rangeArg];
                         };
                     };
@@ -246,7 +246,7 @@ if (_cmd == "APPLY") exitWith {
             case _isPayphone: {
                 private _num = [_arg] call _digitsOnly;
                 if (_num == "") exitWith {
-                    playSound "ComputerCriticalBeep";
+                    playSound "addItemFailed";
                     hintSilent "Payphone ID must contain numbers only!";
                 };
                 private _nid = if (_rangeArg != "") then { _rangeArg } else { _obj getVariable ["BBUS_PHONES_netId", "5G-Netpek"] };
@@ -313,7 +313,7 @@ if (_cmd == "APPLY") exitWith {
                             };
                         };
                     } forEach ((allMissionObjects "bbus_phones_phone_sip_t2") + (allMissionObjects "bbus_phones_phone_sip_t3") + (allMissionObjects "bbus_phones_phone_sip_t4"));
-                    if (_disconnectedAny) then { playSound "ComputerCriticalBeep"; };
+                    if (_disconnectedAny) then { playSound "addItemFailed"; };
                 };
             };
             default {

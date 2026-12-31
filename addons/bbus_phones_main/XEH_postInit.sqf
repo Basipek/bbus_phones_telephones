@@ -53,28 +53,35 @@ if (hasInterface) then {
 
     // Dropping an item phone during an active call does NOT end the call:
     // unlink player's radio, enable speaker automatically, and attach TFAR worldSpeaker to the container (GroundWeaponHolder or vehicle).
-    player addEventHandler ["Put", {
-        params ["_unit", "_container", "_item"];
-        if (isNull _container) exitWith {};
-        private _cat = getText (configFile >> "CfgMagazines" >> _item >> "bbus_phones_category");
-        if (_cat != "cell" && {_cat != "sat"}) exitWith {};
+    // Bound via CBA "unit" player EH so it survives respawns and unit switches.
+    BBUS_PHONES_fnc_attachPutEH = {
+        params ["_u"];
+        if (isNull _u || {_u getVariable ["BBUS_PHONES_putEhAdded", false]}) exitWith {};
+        _u setVariable ["BBUS_PHONES_putEhAdded", true];
+        _u addEventHandler ["Put", {
+            params ["_unit", "_container", "_item"];
+            if (isNull _container) exitWith {};
+            private _cat = getText (configFile >> "CfgMagazines" >> _item >> "bbus_phones_category");
+            if (_cat != "cell" && {_cat != "sat"}) exitWith {};
 
-        private _activeFreq = _unit getVariable ["BBUS_PHONES_activeCallFreq", ""];
-        if (_activeFreq != "") then {
-            ["UNLINK"] call BBUS_PHONES_fnc_linkPhoneRadio;
-            ["START", _container, _activeFreq, 10] call BBUS_PHONES_fnc_worldSpeaker;
-            private _mId = if (_cat == "sat") then {
-                uiNamespace getVariable ["BBUS_PHONES_activeSatMagId", ""]
-            } else {
-                uiNamespace getVariable ["BBUS_PHONES_activeCellMagId", ""]
+            private _activeFreq = _unit getVariable ["BBUS_PHONES_activeCallFreq", ""];
+            if (_activeFreq != "") then {
+                ["UNLINK"] call BBUS_PHONES_fnc_linkPhoneRadio;
+                ["START", _container, _activeFreq, 10] call BBUS_PHONES_fnc_worldSpeaker;
+                private _mId = if (_cat == "sat") then {
+                    uiNamespace getVariable ["BBUS_PHONES_activeSatMagId", ""]
+                } else {
+                    uiNamespace getVariable ["BBUS_PHONES_activeCellMagId", ""]
+                };
+                if (_mId != "") then {
+                    BBUS_PHONES_speakerCache set [_mId, true];
+                    BBUS_PHONES_phoneObjects set [_mId, _container];
+                };
+                ["Phone dropped — call stays live on SPEAKER.", 4] call BBUS_PHONES_fnc_showHint;
             };
-            if (_mId != "") then {
-                BBUS_PHONES_speakerCache set [_mId, true];
-                BBUS_PHONES_phoneObjects set [_mId, _container];
-            };
-            ["Phone dropped — call stays live on SPEAKER.", 4] call BBUS_PHONES_fnc_showHint;
-        };
-    }];
+        }];
+    };
+    ["unit", { params ["_newUnit"]; [_newUnit] call BBUS_PHONES_fnc_attachPutEH; }, true] call CBA_fnc_addPlayerEventHandler;
 
     private _phoneChildren = {
         params ["_target"];
@@ -155,10 +162,10 @@ if (hasInterface) then {
         "Phones",
         "\a3\ui_f\data\igui\cfg\simpletasks\types\intel_ca.paa",
         {},
-        { true },
+        { _target isEqualTo _player },
         _phoneChildren
     ] call ace_interact_menu_fnc_createAction;
-    [player, 1, ["ACE_SelfActions", "ACE_Equipment"], _root] call ace_interact_menu_fnc_addActionToObject;
+    ["CAManBase", 1, ["ACE_SelfActions", "ACE_Equipment"], _root, true] call ace_interact_menu_fnc_addActionToClass;
 
     call BBUS_PHONES_fnc_infraActions;
 };

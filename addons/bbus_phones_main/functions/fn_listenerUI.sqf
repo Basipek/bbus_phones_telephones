@@ -219,7 +219,7 @@ switch (_cmd) do {
         private _bat = [_listener] call BBUS_PHONES_fnc_updateListenerBattery;
         private _curOn = _listener getVariable ["BBUS_PHONES_powerOn", false];
         if (!_curOn && {_bat <= 0}) exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9753, "BATTERY DEPLETED (0%)"];
         };
         _listener setVariable ["BBUS_PHONES_powerOn", !_curOn, true];
@@ -231,7 +231,7 @@ switch (_cmd) do {
     case "LISTEN": {
         private _band = getText (configFile >> "CfgVehicles" >> typeOf _listener >> "bbus_phones_listenBand");
         if (_band == "rf") exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9753, "RF LISTENER: BEARING ONLY"];
         };
         private _list = uiNamespace getVariable ["BBUS_PHONES_listenerCallsList", []];
@@ -239,7 +239,7 @@ switch (_cmd) do {
         if (_idx < 0 || {_idx >= count _list}) exitWith { ctrlSetText [9753, "SELECT A CALL"]; };
         (_list # _idx) params ["_f", "_t", "_freq", "_q"];
         if (_q == "HD") exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9753, "CANNOT LISTEN: ENCRYPTED (T3+)"];
         };
         ["UNLINK"] call BBUS_PHONES_fnc_linkPhoneRadio;

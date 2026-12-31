@@ -588,7 +588,7 @@ private _putdownSatHs = [
         {
             private _bat = [_target] call BBUS_PHONES_fnc_updateListenerBattery;
             if (_bat <= 0) exitWith {
-                playSound "ComputerCriticalBeep";
+                playSound "addItemFailed";
                 ["Battery depleted (0%). Wait for recharge.", 4] call BBUS_PHONES_fnc_showHint;
             };
             _target setVariable ["BBUS_PHONES_powerOn", true, true];
@@ -711,7 +711,7 @@ private _llPickup = [
     {
         private _peer = _target getVariable ["BBUS_PHONES_landlinePeer", objNull];
         if (isNull _peer || {!alive _peer}) exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ["No landline linked. Use Link Wired Landline Phones module.", 5] call BBUS_PHONES_fnc_showHint;
         };
         private _freq = _target getVariable ["BBUS_PHONES_landlineFreq", "333.3"];

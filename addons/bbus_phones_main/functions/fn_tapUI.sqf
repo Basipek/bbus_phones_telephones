@@ -113,7 +113,7 @@ switch (_cmd) do {
         if (_idx < 0 || {_idx >= count _calls}) exitWith { ctrlSetText [9703, "SELECT A CALL"]; };
         (_calls # _idx) params ["_f", "_t", "_freq", "_q"];
         if (_q == "HD") exitWith {
-            playSound "ComputerCriticalBeep";
+            playSound "addItemFailed";
             ctrlSetText [9703, "CANNOT TAP: ENCRYPTED (T3+)"];
         };
         // Link temporary radio tuned to frequency with tangent not pressed (TFAR remains duplex if player keys PTT)
