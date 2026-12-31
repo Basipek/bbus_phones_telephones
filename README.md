@@ -41,6 +41,9 @@ Also sorry for using AI for code .(
 - **ACE Actions**: Apart from a few exceptions, all objects and items use the ACE Interaction system to configure, use and hack systems.
 - **CBA Settings**: Things like cell tower coverage and call health check intervals can be configured in Addon Settings.
 
+<img width="276" height="347" alt="image" src="https://github.com/user-attachments/assets/a1848a96-4880-4805-8ce4-297a472a8257" />
+<img width="336" height="1017" alt="image" src="https://github.com/user-attachments/assets/cf1718f4-c2cb-4946-a407-547c3987831b" />
+
 ---
 
 ## Quick n Dirty Tutorial
