@@ -1,3 +1,12 @@
+/*
+ * BBUS_PHONES_fnc_tapUI (Client)
+ * Physical wiretap receiver UI controller — scans tapped devices within 50m and tunes into active calls
+ * (T3+ HD calls appear encrypted).
+ *
+ * Params:
+ *   0: _cmd (String) — "OPEN" | "REFRESH" | "LISTEN" | "STOP_LISTEN"
+ *   1: _idx (Number) — Selected list index
+ */
 // Tap Receiver UI Controller — Scans tapped devices within 50m & listens to active calls (T3+ HD calls are encrypted!)
 params ["_cmd", ["_idx", -1]];
 

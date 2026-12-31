@@ -1,3 +1,13 @@
+/*
+ * BBUS_PHONES_fnc_listenerUI (Client)
+ * Unified SIGINT Listener UI controller for Cell, Sat, and RF listeners (active calls, battery,
+ * tune-in for unencrypted calls, and captured logs/SMS dialog).
+ *
+ * Params:
+ *   0: _cmd (String) — "OPEN" | "OPEN_LOGS" | "REFRESH_LOGS" | "REFRESH" |
+ *                      "TOGGLE_POWER" | "LISTEN" | "STOP_LISTEN"
+ *   1: _arg (Object) — Listener object (used on OPEN)
+ */
 // Unified SIGINT Listener Active Calls UI Controller
 // - Cell Listener: lists active cell calls passing through any tower within range + bearing; tune-in (respects T3+ encryption).
 // - Sat Listener:  lists active sat calls within range + bearing; tune-in (respects T3+ encryption).

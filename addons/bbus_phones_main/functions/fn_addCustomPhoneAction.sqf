@@ -1,3 +1,11 @@
+/*
+ * BBUS_PHONES_fnc_addCustomPhoneAction (Client)
+ * Attaches an ACE "Phone Actions" menu to an arbitrary world object (used by Turn Into Phone Zeus module).
+ *
+ * Params:
+ *   0: _obj (Object) — Target world object
+ *   1: _cat (String) — Phone category ("cell" | "sat" | "pbx")
+ */
 params [["_obj", objNull], ["_cat", "cell"]];
 if (!hasInterface || {isNull _obj}) exitWith {};
 if (_obj getVariable ["BBUS_PHONES_customActionAdded", false]) exitWith {};

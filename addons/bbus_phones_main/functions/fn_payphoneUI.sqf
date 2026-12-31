@@ -1,3 +1,11 @@
+/*
+ * BBUS_PHONES_fnc_payphoneUI (Client)
+ * Street payphone dialog controller (status restricted to CONNECTED | DIALING | RINGING | ENDED).
+ *
+ * Params:
+ *   0: _cmd (String) — "OPEN" | "DIAL" | "ANSWER" | "HANGUP"
+ *   1: _arg (Any)    — Payphone object on OPEN, or dialed number string
+ */
 // Street Payphone Simple Dial UI Controller
 // Status display strictly restricted to: CONNECTED | DIALING | RINGING | ENDED
 params ["_cmd", ["_arg", ""]];

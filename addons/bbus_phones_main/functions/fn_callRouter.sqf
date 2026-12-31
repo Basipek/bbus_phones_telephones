@@ -1,3 +1,17 @@
+/*
+ * BBUS_PHONES_fnc_callRouter (Server)
+ * Central server-side router for calls, messaging, transfers, hold, conference, and pings
+ * across Cell, Sat, PBX/SIP, LAN MAC, and wired IP/landline networks.
+ *
+ * Params:
+ *   0: _action (String) — "PING" | "DIAL" | "ANSWER" | "HOLD" | "SWITCH_CALL" | "HANGUP" | "DROP_CALL" |
+ *                         "END_CALL_ID" | "BLIND_XFER" | "ATTENDED_XFER" | "COMPLETE_XFER" |
+ *                         "REBOOT_PHONE" | "CONFERENCE" | "MSG"
+ *   1: _cat    (String) — "cell" | "sat" | "pbx" | "ip"
+ *   2: _fromId (String) — Caller number / satId / extension / MAC id
+ *   3: _netId  (String) — Network ID or PBX ID (optional)
+ *   4: _extra  (Any)    — Action-specific payload (target, [target, msg], caller obj, bool, etc.)
+ */
 params ["_action", "_cat", "_fromId", ["_netId", ""], ["_extra", ""]];
 if (!isServer) exitWith {};
 

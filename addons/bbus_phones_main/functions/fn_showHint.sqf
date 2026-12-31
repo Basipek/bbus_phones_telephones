@@ -1,3 +1,11 @@
+/*
+ * BBUS_PHONES_fnc_showHint (Client)
+ * Displays a tokenized hintSilent message that auto-clears after _duration seconds without clobbering newer hints.
+ *
+ * Params:
+ *   0: _msg      (String) — Hint text
+ *   1: _duration (Number) — Display duration in seconds (default 5)
+ */
 params ["_msg", ["_duration", 5]];
 if (!hasInterface) exitWith {};
 hintSilent _msg;

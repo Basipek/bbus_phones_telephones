@@ -1,3 +1,12 @@
+/*
+ * BBUS_PHONES_fnc_msgUI (Client)
+ * Unified messaging dialog controller for Cell, Sat, and PBX T2+ (inbox, reader, reply, delete, compose).
+ *
+ * Params:
+ *   0: _cmd (String) — "OPEN" | "READ" | "DELETE" | "REPLY" | "DRAFT" | "SEND" | "BACK"
+ *   1: _a1  (Any)    — Category ("cell" | "sat" | "pbx") on OPEN, or message index/target
+ *   2: _a2  (Any)    — Optional message text or secondary arg
+ */
 // Unified Message App Controller (Cell, Sat & PBX T2+) — Scrollable Inbox, Delete, Scrollable Active Viewer, Larger SMTP Editbox
 params ["_cmd", ["_a1", ""], ["_a2", ""]];
 

@@ -1,3 +1,15 @@
+/*
+ * BBUS_PHONES_fnc_cellUI (Client)
+ * Cell phone dialog controller with per-item persistent ammo-count _magId state.
+ *
+ * Params:
+ *   0: _cmd     (String) — "OPEN" | "KEY" | "CLEAR" | "DIAL" | "ANSWER" | "HANGUP" |
+ *                          "TOGGLE_SPEAKER" | "TOGGLE_DND" | "TOGGLE_VIBRATE" |
+ *                          "OPEN_CONFIG" | "CYCLE_RINGTONE" | "APPLY_CONFIG"
+ *   1: _arg1    (Any)    — Command argument (digit, target, etc.)
+ *   2: _inMagId (String) — Persistent magazine ID (used on OPEN)
+ *   3: _inClass (String) — Magazine classname (used on OPEN)
+ */
 // Cell Phone UI Controller — Per-Item persistent ammo-count magId State
 params ["_cmd", ["_arg1", ""], ["_inMagId", ""], ["_inClass", ""]];
 

@@ -1,3 +1,17 @@
+/*
+ * BBUS_PHONES_fnc_reconfigUI (Client)
+ * Device reconfiguration dialog handler for Cell Centres, Towers, Payphones, Sat Relays,
+ * Deployed Satphones, PBX Units, PBX Phones, Modems, and Landlines. Includes Zeus-only wiretap & lock options.
+ *
+ * Params:
+ *   0: _cmd       (String) — "OPEN" | "APPLY" (or mode command)
+ *   1: _arg       (Any)    — Target object (OPEN) or ID/number string (APPLY)
+ *   2: _rangeArg  (String) — Mode ("ZEUS" / "") on OPEN, or range/DID/prefix on APPLY
+ *   3: _powerArg  (Bool)   — Power state
+ *   4: _tapArg    (Bool)   — Wiretapped state (Zeus-only)
+ *   5: _ringIdx   (Number) — Ringtone preset index
+ *   6: _ringCustom (String) — Custom CfgSounds ringtone class
+ */
 // UI handler for reconfiguring Cell Centres, Cell Towers, Payphones, Satellite Relays, Deployed Satphones, PBX, PBX Phones & Jammers.
 params ["_cmd", ["_arg", ""], ["_rangeArg", "0"], ["_powerArg", true], ["_tapArg", false], ["_ringIdx", 0], ["_ringCustom", ""], ["_lockArg", false]];
 

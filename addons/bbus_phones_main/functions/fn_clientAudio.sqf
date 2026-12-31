@@ -1,3 +1,18 @@
+/*
+ * BBUS_PHONES_fnc_clientAudio (Client)
+ * Handles client-side call state notifications, 3D ringtones, dial/busy tones, TFAR linking,
+ * world phone screen updates, and persistent magazine ID migration.
+ *
+ * Params:
+ *   0: _event     (String) — "SET_MAG_ID" | "REGISTERED_NUM" | "SHOW_DEVICES" | "PBX_STATUS" |
+ *                            "RINGING" | "DIALING" | "NOTICE" | "PING_RESULT" | "BUSY" |
+ *                            "NO_SIGNAL" | "CONNECTED" | "HOLD_STATE" | "ENDED" | "SIGNAL_LOST" | "MSG_RX"
+ *   1: _targetObj (Object) — Recipient player or world phone object
+ *   2: _peerId    (String) — Peer number / display label
+ *   3: _data      (String) — Pipe-delimited event payload
+ *   4: _loss      (Number) — Signal loss / error flag
+ *   5: _quality   (String) — Voice quality ("LQ" | "HD") or message type
+ */
 params ["_event", "_targetObj", "_peerId", "_data", "_loss", "_quality"];
 private _isWorldPhoneEvent = (_event in ["RINGING", "CONNECTED", "HOLD_STATE", "ENDED", "SIGNAL_LOST", "MSG_RX", "PING_RESULT"] && {_targetObj isEqualType objNull} && {!isNull _targetObj} && {!(isPlayer _targetObj)});
 if (!hasInterface || {!(_targetObj isEqualType objNull)} || {player != _targetObj && {!_isWorldPhoneEvent}}) exitWith {};
@@ -223,7 +238,7 @@ switch (_event) do {
             [BBUS_PHONES_dialToneHandle] call CBA_fnc_removePerFrameHandler;
             BBUS_PHONES_dialToneHandle = -1;
         };
-        playSoundUI ["Beep_Target", 0.35, 0.55];
+        playSoundUI ["Beep_Target", 0.35, 0.35];
         BBUS_PHONES_dialToneHandle = [{
             params ["_args", "_handle"];
             _args params ["_mId"];
@@ -232,7 +247,7 @@ switch (_event) do {
                 [_handle] call CBA_fnc_removePerFrameHandler;
                 BBUS_PHONES_dialToneHandle = -1;
             };
-            playSoundUI ["Beep_Target", 0.35, 0.55];
+            playSoundUI ["Beep_Target", 0.35, 0.35];
         }, 5, [_magId]] call CBA_fnc_addPerFrameHandler;
     };
     case "NOTICE": {

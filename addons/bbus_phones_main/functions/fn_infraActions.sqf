@@ -1,3 +1,8 @@
+/*
+ * BBUS_PHONES_fnc_infraActions (Client + Server EH init)
+ * Registers ACE interactions, scroll-wheel actions, repair progress bars, damage/destruction handlers,
+ * handset pick-up/put-down helpers, CDR viewer, and listener battery helper for all mod devices.
+ */
 // Delta-time listener battery helper (600s = 10 min drain ON, 1.1x recharge OFF, no PFH)
 if (isNil "BBUS_PHONES_fnc_updateListenerBattery") then {
     BBUS_PHONES_fnc_updateListenerBattery = {
@@ -1007,3 +1012,26 @@ private _vmCancel = [
 ] call ace_interact_menu_fnc_createAction;
 ["bbus_phones_modem_vdsl", 0, ["ACE_MainActions"], _vmStart] call ace_interact_menu_fnc_addActionToClass;
 ["bbus_phones_modem_vdsl", 0, ["ACE_MainActions"], _vmCancel] call ace_interact_menu_fnc_addActionToClass;
+
+
+// Upstream LAN node destruction/damage handlers (routers, modems, PBX units)
+if (isServer) then {
+    {
+        [_x, "Killed", {
+            params ["_obj"];
+            _obj setVariable ["BBUS_PHONES_damaged", true, true];
+            _obj setVariable ["BBUS_PHONES_powerOn", false, true];
+            ["BBUS_PHONES_DeviceDamaged", [_obj]] call CBA_fnc_globalEvent;
+            ["BBUS_PHONES_PowerChanged", [_obj, false]] call CBA_fnc_globalEvent;
+            ["BBUS_PHONES_DeviceDisconnected", [_obj, "LAN_UPSTREAM", "", netId _obj]] call CBA_fnc_globalEvent;
+        }] call CBA_fnc_addClassEventHandler;
+        [_x, "Hit", {
+            params ["_obj", "", "_dmg"];
+            if (_dmg > 0.25 && {!(_obj getVariable ["BBUS_PHONES_damaged", false])}) then {
+                _obj setVariable ["BBUS_PHONES_damaged", true, true];
+                ["BBUS_PHONES_DeviceDamaged", [_obj]] call CBA_fnc_globalEvent;
+                ["BBUS_PHONES_DeviceDisconnected", [_obj, "LAN_UPSTREAM", "", netId _obj]] call CBA_fnc_globalEvent;
+            };
+        }] call CBA_fnc_addClassEventHandler;
+    } forEach ["bbus_phones_router", "bbus_phones_modem_5g", "bbus_phones_modem_vdsl", "bbus_phones_pbx_unit"];
+};

@@ -1,3 +1,15 @@
+/*
+ * BBUS_PHONES_fnc_dbPhones (Server)
+ * Authoritative server-side database & registry handler for Cell, Payphone, Sat, Modem, PBX,
+ * messaging, frequency allocation, CDR logging, and persistent _magId assignment/recycling.
+ *
+ * Params:
+ *   0: _op (String) — "SET_RINGTONE" | "ASSIGN_ITEM_ID" | "REGISTER_CELL" | "REGISTER_PAYPHONE" |
+ *                     "VIEW_DEVICES" | "CHANGE_CELL_NUM" | "REGISTER_SAT" | "REGISTER_MODEM" |
+ *                     "SET_PBX_CELL_MODEM" | "REGISTER_PBX" | "UNREGISTER_PBX" | "SET_FLAG" |
+ *                     "STORE_MSG" | "ALLOC_FREQ" | "FREE_FREQ" | "LOG_CDR" | "UPDATE_CDR"
+ *   1..5: _a1.._a5 (Any) — Operation-specific arguments
+ */
 params ["_op", ["_a1", ""], ["_a2", ""], ["_a3", ""], ["_a4", ""], ["_a5", ""]];
 if (!isServer) exitWith { false };
 

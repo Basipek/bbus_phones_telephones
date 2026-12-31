@@ -1,3 +1,14 @@
+/*
+ * BBUS_PHONES_fnc_pbxUI (Client)
+ * PBX unit configuration dialog controller (NETWORK, PBX, CALLS tabs + analogue extension modal).
+ *
+ * Params:
+ *   0: _cmd  (String) — "OPEN" | "TAB" | "REFRESH_NET" | "DISCONNECT_MODEM" | "CONNECT_MODEM" |
+ *                       "TOGGLE_CELL" | "SAVE_PBX_ID" | "OPEN_EXT_MODAL" | "CLOSE_EXT_MODAL" |
+ *                       "SAVE_ANALOGUE_EXT" | "TAP_CALL" | "STOP_TAP" | "STOP_CALL" | "XFER_CALL"
+ *   1: _arg1 (Any)    — PBX object on OPEN, or command argument
+ *   2: _arg2 (Any)    — Optional secondary argument
+ */
 // Custom Unified PBX Configuration UI Controller (NETWORK, PBX, CALLS tabs + Analogue Ext Modal)
 params ["_cmd", ["_arg1", ""], ["_arg2", ""]];
 

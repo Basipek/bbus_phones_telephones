@@ -1,3 +1,12 @@
+/*
+ * BBUS_PHONES_fnc_deploySatPhone (Client)
+ * Deploys a packable satellite phone item into the world or packs a deployed unit back into inventory.
+ *
+ * Params:
+ *   0: _action   (String) — "DEPLOY" | "PACK"
+ *   1: _target   (Object) — Deployed sat phone object (for PACK)
+ *   2: _savedKey (String) — Saved persistent ID key (optional)
+ */
 params ["_action", ["_target", objNull], ["_savedKey", ""]];
 if (_action == "DEPLOY") then {
     if !("bbus_phones_sat_packable" in magazines player) exitWith {};

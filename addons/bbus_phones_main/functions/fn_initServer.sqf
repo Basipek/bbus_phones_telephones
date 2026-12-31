@@ -1,3 +1,8 @@
+/*
+ * BBUS_PHONES_fnc_initServer (Server)
+ * Initializes server-side network databases, placed towers/centres/relays/PBXs/modems,
+ * map markers, active call poller, and cleanup routines on mission start.
+ */
 // Server-side per-Cell-Centre DBs, Sat DB, Unified PBX DBs, Jammer defaults, active call poller & cleanup
 if (!isServer) exitWith {};
 

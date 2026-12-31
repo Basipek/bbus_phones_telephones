@@ -1,3 +1,14 @@
+/*
+ * BBUS_PHONES_fnc_satUI (Client)
+ * Satellite phone dialog controller (registration, relay selection, ping, call, ringtone, speaker).
+ *
+ * Params:
+ *   0: _cmd     (String) — "OPEN" | "SET_ID" | "SELECT_RELAY" | "PING" | "DIAL" |
+ *                          "ANSWER" | "HANGUP" | "CYCLE_RINGTONE" | "TOGGLE_SPEAKER"
+ *   1: _arg     (Any)    — Target object on OPEN, or command argument
+ *   2: _inMagId (String) — Persistent magazine ID (used on OPEN)
+ *   3: _inClass (String) — Magazine classname (used on OPEN)
+ */
 params ["_cmd", ["_arg", ""], ["_inMagId", ""], ["_inClass", ""]];
 
 private _targetObj = uiNamespace getVariable ["BBUS_PHONES_activeSatObj", player];

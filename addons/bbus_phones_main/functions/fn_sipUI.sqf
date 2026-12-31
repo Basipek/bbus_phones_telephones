@@ -1,3 +1,18 @@
+/*
+ * BBUS_PHONES_fnc_sipUI (Client)
+ * SIP, VoIP, and Analogue desk phone UI controller (NETWORK, SIP, PHONE tabs, hold, xfer, conference, auto-answer).
+ *
+ * Params:
+ *   0: _cmd  (String) — "OPEN" | "SYNC_UI" | "TAB" | "KEY" | "CLR" | "REDIAL" | "SOFT_ACTION" |
+ *                       "START_XFER" | "CALL_OR_SEND" | "SPEAKER_BTN" | "REFRESH_MODEMS" |
+ *                       "DISCONNECT_MODEM" | "REBOOT" | "REFRESH_CLOCK" | "CONNECT_MODEM" |
+ *                       "REGISTER_SIP" | "TOGGLE_AUTO_ANSWER" | "CYCLE_RINGTONE" | "SMS" |
+ *                       "DIAL" | "ANSWER" | "HANGUP" | "TOGGLE_SPEAKER" | "TOGGLE_HOLD" |
+ *                       "BLIND_XFER" | "ATTENDED_XFER" | "REFRESH_CALLS" | "SWITCH_CALL" |
+ *                       "DROP_CALL_ID" | "CONFERENCE"
+ *   1: _arg1 (Any)    — Phone object on OPEN, or command argument
+ *   2: _arg2 (Any)    — Optional secondary argument
+ */
 // SIP / Analogue Desk Phone UI Controller (Fanvil-style console: NETWORK, SIP, PHONE tabs)
 params ["_cmd", ["_arg1", ""], ["_arg2", ""]];
 

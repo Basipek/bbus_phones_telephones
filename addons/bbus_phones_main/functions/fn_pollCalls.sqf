@@ -1,3 +1,8 @@
+/*
+ * BBUS_PHONES_fnc_pollCalls (Server)
+ * Periodic active-call poller handling coverage drops, LAN/WAN reachability, device damage,
+ * and 29-second DIALING / RINGING timeouts across all registries.
+ */
 // Active-call poller: coverage drops + 29-second timeout for DIALING / RINGING (cross-DB & SAT safe)
 private _modemHasInternet = {
     params ["_m"];
@@ -41,7 +46,7 @@ private _toDrop = [];
             private _toObj   = if !(_te isEqualTo []) then { _te # 1 } else { objNull };
 
             // Check if any route infrastructure (tower, relay, PBX, modem) was destroyed or powered off
-            private _routeDead = count (_route select { !isNull _x && {(!alive _x) || {!(_x getVariable ["BBUS_PHONES_powerOn", true])}} }) > 0;
+            private _routeDead = count (_route select { !isNull _x && {(!alive _x) || {!(_x getVariable ["BBUS_PHONES_powerOn", true])} || {_x getVariable ["BBUS_PHONES_damaged", false]}} }) > 0;
             if (_routeDead) then {
                 _toDrop pushBack [_callId, _cat, _fromId, _netId, "FAILED"];
             } else {
@@ -61,10 +66,11 @@ private _toDrop = [];
                     private _toModem   = if (!isNull _toObj)   then { _toObj getVariable ["BBUS_PHONES_connectedModem", objNull] }   else { objNull };
                     private _fromGw = if (!isNull _fromObj) then { ["GET_GATEWAY_MODEM", _fromObj] call BBUS_PHONES_fnc_routerNet } else { objNull };
                     private _toGw   = if (!isNull _toObj)   then { ["GET_GATEWAY_MODEM", _toObj]   call BBUS_PHONES_fnc_routerNet } else { objNull };
-                    private _modemDead = (!isNull _fromModem && {!alive _fromModem || {!(_fromModem getVariable ["BBUS_PHONES_powerOn", true])}})
-                        || {!isNull _toModem && {!alive _toModem || {!(_toModem getVariable ["BBUS_PHONES_powerOn", true])}}}
-                        || {!isNull _fromGw && {!([_fromGw] call _modemHasInternet)}}
-                        || {!isNull _toGw && {!([_toGw] call _modemHasInternet)}};
+                    private _sameLanLive = (!isNull _fromObj && {!isNull _toObj} && {["SAME_LAN", _fromObj, _toObj] call BBUS_PHONES_fnc_routerNet});
+                    private _modemDead = (!isNull _fromModem && {!alive _fromModem || {!(_fromModem getVariable ["BBUS_PHONES_powerOn", true])} || {_fromModem getVariable ["BBUS_PHONES_damaged", false]}})
+                        || {!isNull _toModem && {!alive _toModem || {!(_toModem getVariable ["BBUS_PHONES_powerOn", true])} || {_toModem getVariable ["BBUS_PHONES_damaged", false]}}}
+                        || {!_sameLanLive && {!isNull _fromGw && {!([_fromGw] call _modemHasInternet)}}}
+                        || {!_sameLanLive && {!isNull _toGw && {!([_toGw] call _modemHasInternet)}}};
                     private _outOfRng = false;
                     {
                         _x params ["_pO", "_mO"];
