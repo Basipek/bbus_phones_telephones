@@ -43,6 +43,8 @@ Also sorry for using AI for code .(
 
 <img width="276" height="347" alt="image" src="https://github.com/user-attachments/assets/a1848a96-4880-4805-8ce4-297a472a8257" />
 <img width="336" height="1017" alt="image" src="https://github.com/user-attachments/assets/cf1718f4-c2cb-4946-a407-547c3987831b" />
+<img width="1197" height="760" alt="image" src="https://github.com/user-attachments/assets/0d268bf7-03fb-4e1f-b79f-e09d12ebca81" />
+<img width="1576" height="907" alt="image" src="https://github.com/user-attachments/assets/d1ff249c-7cb5-4926-a685-0ca6d30bfef1" />
 
 ---
 
